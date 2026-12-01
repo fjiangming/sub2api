@@ -1,5 +1,14 @@
 # Fork Customizations
 
+## 2026-12-01: Recover Actions execution and verify dev push publication
+
+The user requests restoring automatic dev publication and building the latest packages. Repository policy reported enabled=true, the release workflow reported active, and token defaults remained read-only, but manual dispatch returned HTTP 422 with "Actions has been disabled for this repository." Reapplying the existing API settings and enabling the individual workflow did not clear the rejection. After the user explicitly disabled and re-enabled Actions through the repository UI, dispatch returned HTTP 204 and created run `46641550381` against verified dev `1cc0293a18e2e499645c410715d5df968b79ec29`. This demonstrates recovery of dispatch, not by itself recovery of push. Do not assert that upstream skip markers alone caused the incident: the previous successful 0.2.24 merge also contained them, and GitHub did not expose the internal reason for its contradictory repository state.
+
+- `docs/changes/2026-12-01-fork-actions-recovery.md` (new): record the verified symptoms, user-operated recovery, unchanged trigger/publication contract and a run-SHA/event-based acceptance procedure. This substantive recovery record is outside the two intentionally ignored ledger files, so its ordinary dev push can verify the existing publication trigger without changing business code or bypassing checks.
+- `CUSTOMIZATIONS.md`: record this recovery and its verification separately from prior integration history. Preserve the unrelated historical working additions and exclude them from this commit.
+
+The release YAML, permissions, checks, package/image promotion gates, default branch, runtime sources, native billing and conversation capture/receiver behavior remain unchanged. Submit only this runbook and the new ledger section on dev; after the push-triggered release is confirmed, cancel only this task's superseded manual run to avoid duplicate builds. No force-push, new branch, new credential, deployment, server configuration or production data change is authorized or performed. Validation and publication outcomes are recorded after observation.
+
 ## 2026-12-01: Integrate upstream 0.2.26 and preserve conversation capture
 
 User requests merging the latest official code, validating personalized behavior and committing locally to dev. Integrate upstream main `f53641e53c8da5efd959595c1eac696bdc0a3a57` into dev `12341bdf2c0cf6da90d377eef6134959b9226244` on `codex/integrate-upstream-v0.2.26-20261201`; retain `codex/dev-before-upstream-v0.2.26-20261201` as the pre-merge backup. GitHub's latest stable v0.2.26 points to `9494105c7e350937a61bd78b3f913a5a10867f58`; main adds only VERSION synchronization. The exact incoming range `328db26f450edbdf9f8d4344a3ea903ac6396842..f53641e53c8da5efd959595c1eac696bdc0a3a57` records all native source, configuration, dependency, generated and test changes: 167 commits / 275 files. No incoming migration changes.
