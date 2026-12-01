@@ -35,6 +35,38 @@ func TestModelWhitelistCanonicalAliasesAndBoundaries(t *testing.T) {
 	}
 }
 
+func TestOfficialKimiAliasesKeepExactSelectionAndTrustedNamespaces(t *testing.T) {
+	p := filterPolicy()
+	for _, model := range []string{"k3", "k3-256k", "k3.1-pro", "k3.1-pro-highspeed", " K3.1-PRO ", "Kimi / K3.1-pro", "moonshot/k3.1-pro-highspeed", "moonshotai/kimi-k4-thinking"} {
+		if !p.allowsModel(model) {
+			t.Errorf("official Kimi alias rejected: %q", model)
+		}
+	}
+	for _, model := range []string{"k2.9", "k4", "k3.1-preview", "k3.1-pro-unknown", "unknown/k3.1-pro", "other/kimi-k4", "moonshot/gpt-6-sol", "kimi/other/k3.1-pro"} {
+		if p.allowsModel(model) {
+			t.Errorf("unknown Kimi alias accepted: %q", model)
+		}
+	}
+	p.KimiK3Plus = false
+	for _, allowed := range []string{"k3.1-pro", "kimi-k3.1-pro", "moonshotai/k3.1-pro"} {
+		p.AllowedModels = []string{allowed}
+		for _, model := range []string{"k3.1-pro", "kimi-k3.1-pro", " Kimi / K3.1-PRO "} {
+			if !p.allowsModel(model) {
+				t.Errorf("exact alias %q did not match %q", model, allowed)
+			}
+		}
+		for _, model := range []string{"k3", "k3.1-pro-highspeed", "kimi-k3.1-pro-highspeed", "unknown/k3.1-pro"} {
+			if p.allowsModel(model) {
+				t.Errorf("exact alias %q expanded to %q", allowed, model)
+			}
+		}
+	}
+	p.ModelFilterEnabled = false
+	if !p.allowsModel("unknown/k3.1-pro") {
+		t.Fatal("disabled filter must preserve unrestricted capture")
+	}
+}
+
 func TestHTTPModelFilterPreservesInferenceAndIdentifiesLargeRequestsAndURLModels(t *testing.T) {
 	c, _, _ := fixture(t, filterPolicy())
 	for _, sample := range []struct {
@@ -44,6 +76,10 @@ func TestHTTPModelFilterPreservesInferenceAndIdentifiesLargeRequestsAndURLModels
 		{"selected", "/v1/responses", `{"model":"gpt-6.1-sol","input":"safe"}`, "gpt-6.1-sol", true},
 		{"large", "/v1/responses", `{"input":"` + strings.Repeat("a", 2*1024*1024) + `","model":"gpt-6.1-sol"}`, "gpt-6.1-sol", true},
 		{"url", "/v1beta/models/gemini-carbon:streamGenerateContent", `{"contents":[]}`, "gemini-carbon", true},
+		{"kimi-pro", "/v1/chat/completions", `{"model":"k3.1-pro","messages":[],"n":1.2300}`, "k3.1-pro", true},
+		{"kimi-highspeed", "/v1/responses", `{"model":"k3.1-pro-highspeed","input":"safe"}`, "k3.1-pro-highspeed", true},
+		{"kimi-provider", "/v1/messages", `{"model":"moonshotai/k3.1-pro","messages":[]}`, "moonshotai/k3.1-pro", true},
+		{"kimi-unknown-provider", "/v1/responses", `{"model":"other/k3.1-pro","input":"safe"}`, "", false},
 		{"other", "/v1/responses", `{"model":"gpt-6.1-terra","input":"safe"}`, "", false},
 		{"duplicate", "/v1/responses", `{"model":"gpt-6.1-sol","Model":"other"}`, "", false},
 		{"unknown", "/v1/responses", `{"input":"safe"}`, "", false},

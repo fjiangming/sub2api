@@ -31,10 +31,30 @@ func normalizeModel(model string) string {
 	if model == "geminicarbon" {
 		return "gemini-carbon"
 	}
-	if strings.HasPrefix(model, "kimik") && len(model) > 5 && model[5] >= '0' && model[5] <= '9' {
-		return "kimi-k" + model[5:]
+	original := model
+	provider, name, qualified := strings.Cut(model, "/")
+	if qualified {
+		switch provider {
+		case "kimi", "moonshot", "moonshotai":
+			model = name
+		default:
+			return original
+		}
 	}
-	return model
+	// Bare IDs are official aliases, not a general k<number> model family.
+	switch model {
+	case "k3", "k3-256k", "k3.1-pro", "k3.1-pro-highspeed":
+		return "kimi-" + model
+	case "kimi-k3-256k":
+		return model
+	}
+	if strings.HasPrefix(model, "kimik") && len(model) > 5 && model[5] >= '0' && model[5] <= '9' {
+		model = "kimi-k" + model[5:]
+	}
+	if !qualified || kimiModel.MatchString(model) {
+		return model
+	}
+	return original
 }
 
 func (p policy) allowsModel(model string) bool {
@@ -51,6 +71,9 @@ func (p policy) allowsModel(model string) bool {
 		}
 	}
 	if p.KimiK3Plus {
+		if model == "kimi-k3-256k" {
+			return true
+		}
 		if match := kimiModel.FindStringSubmatch(model); match != nil {
 			major, err := strconv.Atoi(match[1])
 			return err == nil && major >= 3
