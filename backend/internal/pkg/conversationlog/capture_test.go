@@ -67,6 +67,40 @@ func flushFrames(c *collector) {
 	<-done
 }
 
+func TestAdoptRequestBodyUsesObservationBudget(t *testing.T) {
+	const limit = 64 << 20
+	for _, pressure := range []bool{false, true} {
+		c := &collector{}
+		raw := make([]byte, 2048, 4096)
+		used := int64(0)
+		if pressure {
+			used = limit - int64(len(raw)) - 32 // Length fits, capacity does not.
+		}
+		c.used.Store(used)
+		a := &attempt{client: c, requestTransport: transportState{expected: int64(len(raw))}}
+		b := &observedBody{attempt: a, side: "request"}
+		AdoptRequestBody(b, raw)
+		if pressure {
+			if !a.abandoned || len(a.requestChunks) != 0 || a.requestDone {
+				t.Fatal("memory pressure must abandon the attempt without retaining a body")
+			}
+		} else {
+			if c.used.Load() != int64(cap(raw)+32) || len(a.requestChunks) != 1 || &a.requestChunks[0][0] != &raw[0] {
+				t.Fatal("expected a single owned allocation charged at its full capacity")
+			}
+			a.setTransportDiagnostics(true)
+			d := a.row.TransportDiagnostics.Request
+			if !a.requestDone || !d.EOF || d.ExpectedBytes != int64(len(raw)) || d.Bytes != d.ExpectedBytes {
+				t.Fatalf("unexpected application-body diagnostics: %+v", d)
+			}
+		}
+		a.clearLocked()
+		if c.used.Load() != used {
+			t.Fatal("request budget leaked")
+		}
+	}
+}
+
 func TestHTTPPreservesActualBytesAndRetryIdentity(t *testing.T) {
 	c, _, _ := fixture(t, policy{Version: 3, Enabled: true, Limit: 65536})
 	raw := []byte("{\n  \"model\": \"test-model\", \"big\":9007199254740993, \"decimal\":1.2300, \"unknown\":true\n}")

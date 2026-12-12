@@ -623,6 +623,29 @@ type observedBody struct {
 	sealed   atomic.Bool
 }
 
+// AdoptRequestBody takes ownership of a complete replay buffer when a transport
+// replaces the unread application body. The caller must not reuse the buffer.
+func AdoptRequestBody(body io.ReadCloser, raw []byte) {
+	b, ok := body.(*observedBody)
+	if !ok || b.side != "request" {
+		return
+	}
+	a := b.attempt
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.finished || a.requestSize != 0 || a.requestTransport.expected != int64(len(raw)) {
+		return
+	}
+	// Account for the full allocation, including unused io.ReadAll capacity.
+	if !a.reserveLocked(cap(raw) + 32) {
+		return
+	}
+	a.requestChunks = [][]byte{raw}
+	a.requestSize = int64(len(raw))
+	a.requestDone = true
+	a.requestTransport.eof = true
+}
+
 func (b *observedBody) Read(p []byte) (int, error) {
 	observe := b.attempt.beginObservation()
 	n, err := b.ReadCloser.Read(p)
