@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { durationSeverity, firstTokenSeverity, formatUsageOutputRate } from '../latencyHealth'
+import { durationSeverity, firstTokenSeverity, formatUsageCacheHitRate, formatUsageOutputRate } from '../latencyHealth'
 
 describe('latencyHealth', () => {
   it('classifies first-token latency at 10s/30s/60s boundaries', () => {
@@ -59,5 +59,40 @@ describe('formatUsageOutputRate', () => {
     { request_type: 'unknown' as const },
   ])('omits non-text or unknown request rates: %j', (fields) => {
     expect(formatUsageOutputRate({ ...row, ...fields })).toBe('—')
+  })
+})
+
+describe('formatUsageCacheHitRate', () => {
+  const row = {
+    input_tokens: 500,
+    cache_creation_tokens: 500,
+    cache_read_tokens: 1500,
+    image_count: 0,
+    billing_mode: 'token',
+  }
+
+  it('calculates cache reads against all prompt tokens', () => {
+    expect(formatUsageCacheHitRate(row)).toBe('60.0%')
+  })
+
+  it('shows zero when prompt tokens exist without cache reads', () => {
+    expect(formatUsageCacheHitRate({ ...row, cache_read_tokens: 0 })).toBe('0.0%')
+  })
+
+  it.each([-1, NaN, Infinity])('does not invent a rate for invalid prompt data %s', (input_tokens) => {
+    expect(formatUsageCacheHitRate({ ...row, input_tokens })).toBe('—')
+  })
+
+  it('shows no rate when the prompt token total is empty', () => {
+    expect(formatUsageCacheHitRate({ ...row, input_tokens: 0, cache_creation_tokens: 0, cache_read_tokens: 0 })).toBe('—')
+  })
+
+  it.each([
+    { image_count: 1 },
+    { billing_mode: 'image' },
+    { request_type: 'live' as const },
+    { request_type: 'unknown' as const },
+  ])('omits non-text or unknown request rates: %j', (fields) => {
+    expect(formatUsageCacheHitRate({ ...row, ...fields })).toBe('—')
   })
 })

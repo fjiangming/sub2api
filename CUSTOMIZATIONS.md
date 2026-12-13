@@ -1,5 +1,20 @@
 # Fork Customizations
 
+## 2026-12-13: Shorten the usage cache rate label
+
+Shorten the localized usage-table cache hit rate label to `缓存率` and `Cache rate` so the latency column stays compact. The underlying cache hit rate formula and displayed values remain unchanged.
+
+- `frontend/src/i18n/locales/zh/dashboard.ts`, `frontend/src/i18n/locales/en/dashboard.ts`: shorten the shared label.
+- `frontend/src/components/admin/usage/__tests__/UsageTable.spec.ts`: keep the placement assertion aligned with the English label.
+
+## 2026-12-13: Show per-request cache hit rate below output TPS
+
+Add the cache hit rate to the shared usage-record latency cell directly below output TPS in `frontend/src/components/admin/usage/UsageTable.vue`. The displayed rate uses the existing trend-chart definition, `cache_read_tokens / (input_tokens + cache_read_tokens + cache_creation_tokens)`, and uses `—` for image, unsupported request types, invalid data or requests without prompt tokens. No API, billing, usage-log schema or operator workflow changes are made.
+
+- `frontend/src/utils/latencyHealth.ts`: add the shared formatter and keep invalid / non-text rows conservative.
+- `frontend/src/components/admin/usage/UsageTable.vue`: render the localized cache hit rate below the existing TPS row with a purple value treatment.
+- `frontend/src/utils/__tests__/latencyHealth.spec.ts`, `frontend/src/components/admin/usage/__tests__/UsageTable.spec.ts`: cover formula, zero-hit, invalid/non-text rows and placement in the latency column.
+
 ## 2026-12-13: Integrate upstream 0.2.27 through 0.2.29 and preserve pre-gzip requests
 
 Integrate Wei-Shaw/sub2api v0.2.29 into fjiangming/sub2api dev at `8dc561fd6a14facd66b19aca2892fc69a4707d82` on `codex/integrate-upstream-v0.2.29-20261213`, with `codex/dev-before-upstream-v0.2.29-20261213` at the original dev. All native source, configuration, migration, dependency, generated and test changes are recorded by `f53641e53c8da5efd959595c1eac696bdc0a3a57..b0d97176144fddc6e860a011bb43e10397650165` (347 commits, 627 files). This includes Go 1.27.5 and the additive `backend/migrations/243_ollama_cloud_channel_monitor_provider.sql` monitor provider change; no existing migration is rewritten.
@@ -188,6 +203,10 @@ User requested a configurable upstream-model whitelist and confirmed Kimi K3 and
 
 Local verification: all 12 collector tests passed. Companion operations center passed all 417 tests, syntax checks and 29 focused archive/model/performance/reprocessing tests; four Chrome desktop/mobile/narrow/dark flows covered model configuration and rejection with existing raw/reprocessing behavior. Windows has no C compiler; race remains required in the existing Linux release gate. Publication/deployment results will be recorded after completion. Companion UI/store/tests are maintained in extra main; unrelated local maintenance entries are not included in the source commit.
 
+Published dev source `48f1a533a323ac93657c782fc079ef762ff46116`: Security Scan `43852888026` and Fork Dev Release `43852888157` succeeded, including all backend units, collector race, lint, reachable vulnerabilities, five archives and both native image checks. CI `43852888200` completed Linux unit/integration, lint, frontend and release helpers successfully; its unchanged macOS shell job was cancelled without starting after remaining queued, so the entire CI run is not claimed successful. Latest release `v0.2.21001901` and GHCR dev/latest manifest `sha256:a58b5ecc6a01d674ad56cbe643d75d22d9bb36918b945036f3ea061523a6c620` were independently verified at both architecture revisions. Server deployment is proceeding with protected backups after the companion operations center update. This paragraph is a local maintenance addition only.
+
+Deployed only core after backing up to `/root/sub2api-deploy/backups/conversation-models-20261116T110856Z/`, including the 1,311,287,007-byte native PostgreSQL dump (pg_restore index validated), consistent archive/key, original binary and configuration. The running binary matches the release image; Compose/env, network, resources, mounts, keys and policy were unchanged during replacement. Once both components were healthy, saved companion policy v4 with the requested nine exact models and Kimi K3+; the user explicitly selected increasing capacity from 10 to 30 GiB while retaining history. Every other policy field is preserved. At 11:15 UTC, 16 natural new records used only selected models, with no excluded-user/unselected-model records or missing/error bodies. Both services are healthy and 13 unrelated containers have identical IDs/StartedAt. No paid model calls, synthetic production archives or billing mutations were made. Further push-policy development requires no new core changes.
+
 ## 2026-11-16: Retain bounded conversation capture on overflow
 
 User requested better conversation archive compatibility, preserving source on processing errors and one-click reprocessing in the companion operations center. Source inspection also confirmed that bounds previously erased all captured request/response bytes.
@@ -197,6 +216,10 @@ User requested better conversation archive compatibility, preserving source on p
 - `CONVERSATION_LOGS.md`: explain aggregate limits, partial retention and the companion encrypted error fallback / retry. No lossless audit guarantee or historical-body recovery is claimed.
 
 Local verification: all seven collector tests passed. The Windows environment has no C compiler, so race verification remains mandatory in the existing Linux publication gate. Companion operations center passed all 412 tests, syntax checks and four viewport/preference browser flows, including encrypted fallback and atomic retry with late-response isolation. Publication and deployment results will be recorded after completion.
+
+Published source `c8e62dc57c8705d79ecfe282734db54d9eff4784`: CI 43813424608, Security Scan 43813424563 and Fork Dev Release 43813424756 all succeeded, including Linux unit/integration, lint, collector race, vulnerability checks, five platform archives and native amd64/arm64 image checks. Latest release v0.2.21001801 points to this commit; GHCR dev/latest manifest sha256:0150d7c599e03005a27196bf8c439a8f2033bdc3fe4b38e8f9cac2a46c2ddb6f has matching architecture revisions.
+
+Within the ongoing authorized server work, deployed only core after the companion operations center was updated to extra main 510195d. Backup /root/sub2api-deploy/backups/conversation-prefix-20261116T061131Z/ retains the old binary/configuration, a 1,309,660,684-byte native PostgreSQL dump, consistent archive snapshot and key. Running binary hash matches the release image; configuration, archive policy v3 (enabled, masked, one excluded user, 8 MiB), keys and 13 unrelated containers were preserved. Both services are healthy. The first 14 naturally archived attempts after the core update had no missing bodies; one over-limit attempt retained its partial original with an independent INVALID_JSON processing error. No paid model calls, synthetic production archives or billing mutations were made. This publication/deployment addition is a local maintenance record only.
 
 ## 2026-11-16: Conversation archive and dev distribution
 

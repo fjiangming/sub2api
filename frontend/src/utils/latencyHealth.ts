@@ -83,3 +83,25 @@ export const formatUsageOutputRate = (row: Pick<UsageLog,
   }
   return `${(outputTokens * 1000 / durationMs).toFixed(1)} tok/s`
 }
+
+// Keep the per-request metric aligned with the token usage trend chart.
+export const formatUsageCacheHitRate = (row: Pick<UsageLog,
+  'input_tokens' | 'cache_creation_tokens' | 'cache_read_tokens' | 'image_count' | 'billing_mode' | 'request_type'
+>): string => {
+  if (row.image_count > 0 || row.billing_mode === 'image'
+    || (row.request_type && !['sync', 'stream', 'ws_v2', 'cyber'].includes(row.request_type))) {
+    return '—'
+  }
+
+  const inputTokens = row.input_tokens
+  const cacheCreationTokens = row.cache_creation_tokens
+  const cacheReadTokens = row.cache_read_tokens
+  if (![inputTokens, cacheCreationTokens, cacheReadTokens].every(Number.isFinite)
+    || inputTokens < 0 || cacheCreationTokens < 0 || cacheReadTokens < 0) {
+    return '—'
+  }
+
+  const totalPromptTokens = inputTokens + cacheCreationTokens + cacheReadTokens
+  if (totalPromptTokens <= 0) return '—'
+  return `${(cacheReadTokens / totalPromptTokens * 100).toFixed(1)}%`
+}
