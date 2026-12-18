@@ -1,5 +1,15 @@
 # Fork Customizations
 
+## 2026-12-18: Integrate upstream v0.2.30 and preserve fork behavior
+
+Integrate the official Wei-Shaw/sub2api `v0.2.30` tag (`bbdd6de93857a7c3c1a678488f9a963ba4406896`) into the fork `dev` branch through the temporary integration branch `codex/integrate-upstream-v0.2.30-20261218`. The merge is based on the existing v0.2.29 integration and keeps the fork release channel, billing contract, pre-gzip conversation capture, conversation-log aggregation/push, and usage-table cache-rate display.
+
+- Preserve the conversation-log binding and terminal markers while accepting upstream `/v1/files` authentication and staged-file billing exclusions.
+- Preserve the cache-rate row while accepting upstream Gemini thinking-tier model-variant handling.
+- Preserve upstream stream-interruption error reporting alongside the fork's response-terminal capture markers.
+- Include upstream Codex video-read file bridge, GPT-6.2/6.3 prompt-cache improvements, non-stream disconnect billing behavior, WebSocket fixes, model-directory updates, and frontend usage cleanup scope improvements. No production configuration or data is changed by this integration.
+- Verification: `git apply --check --3way` reported no conflicts before merge; the merge completed without conflict. `go test -tags=unit ./...` was run on Windows; conversationlog, handler, middleware, routes, and most packages passed, while existing environment-dependent tests failed because Windows lacked symlink privilege and `sh`, and the service package had additional environment-dependent failures. Targeted verification passed for `internal/pkg/conversationlog`, conversation gzip/tail repository tests, API-key/file middleware tests, OpenAI video bridge and route tests, GPT-6.3/audio/catalog/video/billing service tests, and compile-only `go test -tags=unit -run '^$' ./...`. Frontend `pnpm run test:run` passed 399 files / 3,403 tests, and `pnpm run build` passed.
+
 ## 2026-12-13: Shorten the usage cache rate label
 
 Shorten the localized usage-table cache hit rate label to `缓存率` and `Cache rate` so the latency column stays compact. The underlying cache hit rate formula and displayed values remain unchanged.
