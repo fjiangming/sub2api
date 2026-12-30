@@ -47,7 +47,7 @@ func TestHTTPStreamingMilestonesAndRetries(t *testing.T) {
 		w.Header().Set("Content-Type", "text/event-stream")
 		w.Header().Set("X-Request-ID", "remote-1")
 		_, _ = io.WriteString(w, "data: {\"type\":\"response.created\"}\n\n")
-		w.(http.Flusher).Flush()
+		_ = w.(http.Flusher).Flush()
 		_, _ = io.WriteString(w, "data: {\"type\":\"response.in_progress\"}\n\n")
 		_, _ = io.WriteString(w, "data: {\"type\":\"response.output_text.delta\",\"delta\":\"hello\"}\r\n\r\n")
 	}))
