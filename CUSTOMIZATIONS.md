@@ -1,5 +1,9 @@
 # Fork Customizations
 
+## 2026-12-30: Merge the latest Wei-Shaw upstream main into dev
+
+Merge `upstream/main` at `bc026cca91877a4a5d252628797b412952cbc54d` into the existing Fork `dev` branch. The merge initially reported four content conflicts in `update_service_test.go`, `openai_gateway_messages.go`, `openai_gateway_chat_completions.go` and `model_protocol_catalog_test.go`; resolve them by retaining the upstream update/retry/test-isolation changes and the fork's bounded conversation terminal markers. No billing contract, release channel, deployment or production data changes are included. Targeted verification is required before publishing.
+
 ## 2026-12-18: Integrate upstream v0.2.30 and preserve fork behavior
 
 Integrate the official Wei-Shaw/sub2api `v0.2.30` tag (`bbdd6de93857a7c3c1a678488f9a963ba4406896`) into the fork `dev` branch through the temporary integration branch `codex/integrate-upstream-v0.2.30-20261218`. The merge is based on the existing v0.2.29 integration and keeps the fork release channel, billing contract, pre-gzip conversation capture, conversation-log aggregation/push, and usage-table cache-rate display.
