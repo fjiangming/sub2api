@@ -73,7 +73,8 @@ func NewExporter(endpoint, token, host string) (*Exporter, error) {
 	if endpoint == "" || len(token) < 32 || !safeRequestID.MatchString(host) {
 		return nil, errors.New("invalid telemetry configuration")
 	}
-	req, err := http.NewRequest(http.MethodPost, endpoint, nil)
+	// The endpoint is an explicit administrator setting and is validated above.
+	req, err := http.NewRequest(http.MethodPost, endpoint, nil) //nolint:gosec // configured telemetry destination
 	if err != nil || req.URL.Host == "" || (req.URL.Scheme != "http" && req.URL.Scheme != "https") {
 		return nil, errors.New("invalid telemetry endpoint")
 	}
@@ -128,8 +129,8 @@ func (e *Exporter) run() {
 			var resp *http.Response
 			resp, err = e.client.Do(req)
 			if resp != nil {
-				io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
-				resp.Body.Close()
+				_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
+				_ = resp.Body.Close()
 				if resp.StatusCode >= 300 {
 					err = errors.New("export rejected")
 				}

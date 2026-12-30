@@ -46,10 +46,10 @@ func TestHTTPStreamingMilestonesAndRetries(t *testing.T) {
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/event-stream")
 		w.Header().Set("X-Request-ID", "remote-1")
-		io.WriteString(w, "data: {\"type\":\"response.created\"}\n\n")
+		_, _ = io.WriteString(w, "data: {\"type\":\"response.created\"}\n\n")
 		w.(http.Flusher).Flush()
-		io.WriteString(w, "data: {\"type\":\"response.in_progress\"}\n\n")
-		io.WriteString(w, "data: {\"type\":\"response.output_text.delta\",\"delta\":\"hello\"}\r\n\r\n")
+		_, _ = io.WriteString(w, "data: {\"type\":\"response.in_progress\"}\n\n")
+		_, _ = io.WriteString(w, "data: {\"type\":\"response.output_text.delta\",\"delta\":\"hello\"}\r\n\r\n")
 	}))
 	defer upstream.Close()
 	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, upstream.URL, strings.NewReader("{}"))
@@ -61,7 +61,7 @@ func TestHTTPStreamingMilestonesAndRetries(t *testing.T) {
 	}
 	resp.Body = attempt2.WrapBody(resp.Body)
 	body, err := io.ReadAll(resp.Body)
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	if err != nil || !strings.Contains(string(body), "hello") {
 		t.Fatal("body changed", err)
 	}

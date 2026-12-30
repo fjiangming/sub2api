@@ -44,10 +44,10 @@ func TestLatencyTraceLiveEventsAndUsageAlias(t *testing.T) {
 	router.Use(gin.Recovery(), RequestLogger(), latencyTraceWithExporter(exporter), ClientRequestID())
 	release := make(chan struct{})
 	router.POST("/v1/responses", func(c *gin.Context) {
-		io.Copy(io.Discard, c.Request.Body)
+		_, _ = io.Copy(io.Discard, c.Request.Body)
 		<-release
 		c.Request = c.Request.WithContext(context.WithValue(c.Request.Context(), ctxkey.UserID, int64(42)))
-		c.Writer.WriteString("data: {}\n\n")
+		_, _ = c.Writer.WriteString("data: {}\n\n")
 		c.Writer.Flush()
 	})
 	router.POST("/v1/panic", func(c *gin.Context) { panic("test") })
@@ -59,8 +59,8 @@ func TestLatencyTraceLiveEventsAndUsageAlias(t *testing.T) {
 				_, attempt := latencytrace.BeginAttempt(c.Request, int64(356+i))
 				attempt.Headers(&http.Response{StatusCode: status, Header: http.Header{}}, nil)
 				body := attempt.WrapBody(io.NopCloser(strings.NewReader("{}")))
-				io.Copy(io.Discard, body)
-				body.Close()
+				_, _ = io.Copy(io.Discard, body)
+				_ = body.Close()
 			}
 		}
 		c.Header("Content-Type", "text/event-stream")
@@ -71,7 +71,7 @@ func TestLatencyTraceLiveEventsAndUsageAlias(t *testing.T) {
 		case "error":
 			body += "data: {\"type\":\"error\",\"error\":{\"type\":\"api_error\"}}\n\n"
 		}
-		c.Writer.WriteString(body)
+		_, _ = c.Writer.WriteString(body)
 		c.Writer.Flush()
 	})
 	recorder := httptest.NewRecorder()
