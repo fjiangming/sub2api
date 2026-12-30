@@ -12,8 +12,10 @@ import (
 	dbent "github.com/Wei-Shaw/sub2api/ent"
 	dbaccount "github.com/Wei-Shaw/sub2api/ent/account"
 	dbaccountgroup "github.com/Wei-Shaw/sub2api/ent/accountgroup"
+	dbgroup "github.com/Wei-Shaw/sub2api/ent/group"
 	dbpredicate "github.com/Wei-Shaw/sub2api/ent/predicate"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/adminaccess"
+	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/pagination"
 	"github.com/Wei-Shaw/sub2api/internal/service"
 )
@@ -170,6 +172,42 @@ func (r *accountRepository) ScopedAdminList(ctx context.Context, p pagination.Pa
 		}
 	}
 	return accounts, int64(total), nil
+}
+
+// ScopedConditionalField never invokes a full-record edit or mutates group bindings.
+func (r *accountRepository) ScopedConditionalField(ctx context.Context, id int64, in service.ConditionalAccountUpdate) (*service.Account, error) {
+	if dbent.TxFromContext(ctx) == nil || (in.Priority == nil) == (in.Schedulable == nil) {
+		return nil, fmt.Errorf("条件变更需要单字段事务")
+	}
+	scoped := r.accountTransactionScope(ctx)
+	group, err := scoped.client.Group.Query().Where(dbgroup.IDEQ(in.GroupID), dbgroup.DeletedAtIsNil()).ForShare().Only(ctx)
+	if err != nil {
+		return nil, err
+	}
+	count, err := scoped.client.AccountGroup.Query().Where(dbaccountgroup.AccountIDEQ(id)).Count(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if count != 1 || group.Status != service.StatusActive || !in.ValidUntil.After(time.Now()) {
+		return nil, infraerrors.Conflict("SCOPED_CONDITION_CHANGED", "分组条件已变更")
+	}
+	update := scoped.client.Account.Update().Where(dbaccount.IDEQ(id), dbaccount.UpdatedAtEQ(in.UpdatedAt), dbaccount.DeletedAtIsNil())
+	if in.Schedulable != nil {
+		update.SetSchedulable(*in.Schedulable)
+	} else {
+		update.SetPriority(*in.Priority)
+	}
+	n, err := update.Save(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if n != 1 {
+		return nil, infraerrors.Conflict("SCOPED_CONDITION_CHANGED", "账户版本已变更")
+	}
+	if err = enqueueSchedulerOutbox(ctx, scoped.sql, service.SchedulerOutboxEventAccountChanged, &id, nil, nil); err != nil {
+		return nil, err
+	}
+	return scoped.GetByID(ctx, id)
 }
 
 // ScopedAdminCommitted 提交后按实际操作删除或更新缓存，避免对已删除账户读取快照。

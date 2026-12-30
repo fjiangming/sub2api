@@ -5,8 +5,10 @@ import (
 
 	"github.com/Wei-Shaw/sub2api/internal/config"
 	pkghttputil "github.com/Wei-Shaw/sub2api/internal/pkg/httputil"
+	"github.com/Wei-Shaw/sub2api/internal/pkg/latencytrace"
 	middleware2 "github.com/Wei-Shaw/sub2api/internal/server/middleware"
 	"github.com/gin-gonic/gin"
+	"github.com/tidwall/gjson"
 	"go.uber.org/zap"
 )
 
@@ -26,7 +28,15 @@ func handleRequestBodyReadError(c *gin.Context, reqLog *zap.Logger, err error) b
 }
 
 func readLenientJSONRequestBodyWithPrealloc(req *http.Request, cfg *config.Config) ([]byte, error) {
-	return pkghttputil.ReadLenientJSONRequestBodyWithPrealloc(req, gatewayMaxBodySize(cfg))
+	body, err := pkghttputil.ReadLenientJSONRequestBodyWithPrealloc(req, gatewayMaxBodySize(cfg))
+	if err == nil && req != nil && latencytrace.FromContext(req.Context()) != nil {
+		effort := gjson.GetBytes(body, "reasoning.effort").String()
+		if effort == "" {
+			effort = gjson.GetBytes(body, "reasoning_effort").String()
+		}
+		latencytrace.Mark(req.Context(), "prepare_start", latencytrace.Attributes{Model: gjson.GetBytes(body, "model").String(), Effort: effort})
+	}
+	return body, err
 }
 
 func gatewayMaxBodySize(cfg *config.Config) int64 {

@@ -60,6 +60,46 @@ func TestScopedAdminReviewGroupPriorityAndStatus(t *testing.T) {
 	require.NoError(t, err)
 	principal := &adminaccess.Principal{Policy: adminaccess.Policy{Rules: []adminaccess.Rule{{Permissions: []string{"accounts.groups", "accounts.status"}, GroupIDs: []int64{a.ID, c.ID}, AccountTypes: []string{"apikey"}}}}}
 	ctx = adminaccess.WithPrincipal(ctx, principal)
+	t.Run("conditional", func(t *testing.T) {
+		api := admin.(interface {
+			ScopedConditionalUpdate(context.Context, int64, service.ConditionalAccountUpdate) (*service.Account, error)
+		})
+		restricted := adminaccess.WithPrincipal(context.Background(), &adminaccess.Principal{Policy: adminaccess.Policy{
+			Rules: []adminaccess.Rule{{Permissions: []string{"accounts.conditional.schedulable"},
+				GroupIDs: []int64{a.ID}, AccountTypes: []string{"apikey"}}},
+		}})
+		next, priority := false, 5
+		build := func(acct *service.Account) service.ConditionalAccountUpdate {
+			return service.ConditionalAccountUpdate{GroupID: a.ID, Type: acct.Type, Platform: acct.Platform,
+				Model: "gpt-test", ValidUntil: time.Now().Add(15 * time.Second), UpdatedAt: acct.UpdatedAt,
+				ExpectedSchedulable: &acct.Schedulable, ExpectedPriority: &acct.Priority, Schedulable: &next}
+		}
+		_, err := api.ScopedConditionalUpdate(restricted, account.ID, build(account))
+		require.Equal(t, 409, infraerrors.Code(err))
+		single, err := admin.CreateAccount(context.Background(), &service.CreateAccountInput{Name: "conditional account",
+			Platform: "openai", Type: "apikey", Credentials: map[string]any{"api_key": "fixture"}, GroupIDs: []int64{a.ID}, Concurrency: 1, Priority: 10})
+		require.NoError(t, err)
+		single, err = repo.GetByID(restricted, single.ID)
+		require.NoError(t, err)
+		require.True(t, single.Schedulable)
+		input := build(single)
+		denied := input
+		denied.Priority, denied.Schedulable = &priority, nil
+		_, err = api.ScopedConditionalUpdate(restricted, single.ID, denied)
+		require.Equal(t, 404, infraerrors.Code(err))
+		updated, err := api.ScopedConditionalUpdate(restricted, single.ID, input)
+		require.NoError(t, err)
+		require.False(t, updated.Schedulable)
+		require.Equal(t, single.Priority, updated.Priority)
+		require.NotEqual(t, single.UpdatedAt, updated.UpdatedAt)
+		require.Equal(t, single.Credentials, updated.Credentials)
+		_, err = api.ScopedConditionalUpdate(restricted, single.ID, input)
+		require.Equal(t, 409, infraerrors.Code(err))
+		stored, err := repo.GetByID(restricted, single.ID)
+		require.NoError(t, err)
+		require.Equal(t, updated.UpdatedAt, stored.UpdatedAt)
+		require.False(t, stored.Schedulable)
+	})
 	t.Run("非法状态不得落库", func(t *testing.T) {
 		for _, raw := range []string{`"garbage"`, `""`, `null`, `12`, `" active "`} {
 			_, err := scoped.ScopedAdminWrite(ctx, account.ID, "", map[string]json.RawMessage{"status": json.RawMessage(raw)}, nil)

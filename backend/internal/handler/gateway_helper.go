@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Wei-Shaw/sub2api/internal/pkg/latencytrace"
 	middleware2 "github.com/Wei-Shaw/sub2api/internal/server/middleware"
 	"github.com/Wei-Shaw/sub2api/internal/service"
 
@@ -449,6 +450,11 @@ func (h *ConcurrencyHelper) waitForSlotWithPingTimeout(c *gin.Context, slotType 
 		if result.Acquired {
 			return result.ReleaseFunc, nil
 		}
+	}
+
+	if trace := latencytrace.FromContext(ctx); trace != nil {
+		trace.Record("", "queue_start", latencytrace.Attributes{})
+		defer trace.Record("", "queue_end", latencytrace.Attributes{})
 	}
 
 	// Determine if ping is needed (streaming + ping format defined)

@@ -31,6 +31,7 @@ import (
 	pkghttputil "github.com/Wei-Shaw/sub2api/internal/pkg/httputil"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/proxyurl"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/proxyutil"
+	"github.com/Wei-Shaw/sub2api/internal/pkg/latencytrace"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/servertiming"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/tlsfingerprint"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/xai"
@@ -323,7 +324,9 @@ func doUpstreamRequest(client *http.Client, req *http.Request, drainTimeouts ...
 		drainTimeout = drainTimeouts[0]
 	}
 	ctx, cancel := pkghttputil.NewUpstreamAttemptContext(req.Context(), drainTimeout)
-	resp, err := servertiming.Do(client, req.WithContext(ctx))
+	observedReq, latencyAttempt := latencytrace.BeginAttempt(req.WithContext(ctx), conversationlog.Account(req.Context()))
+	resp, err := servertiming.Do(client, observedReq)
+	latencyAttempt.Headers(resp, err)
 	if err != nil {
 		cancel()
 		return resp, err
@@ -334,6 +337,7 @@ func doUpstreamRequest(client *http.Client, req *http.Request, drainTimeouts ...
 		tail = conversationlog.NewResponseTail(resp.Body, ctx, pkghttputil.UpstreamClientContext(req.Context()))
 	}
 	decompressResponseBody(resp)
+	resp.Body = latencyAttempt.WrapBody(resp.Body)
 	resp.Body = &cancelOnCloseBody{ReadCloser: resp.Body, cancel: cancel, tail: tail}
 	return resp, nil
 }
