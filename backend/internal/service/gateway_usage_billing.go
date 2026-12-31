@@ -302,6 +302,9 @@ func resolveUsageBillingRequestID(ctx context.Context, upstreamRequestID string)
 		}
 	}
 	if ctx != nil {
+		if detectorTraceID, _ := ctx.Value(ctxkey.DetectorTraceID).(string); strings.TrimSpace(detectorTraceID) != "" {
+			return "detector:" + strings.TrimSpace(detectorTraceID)
+		}
 		if clientRequestID, _ := ctx.Value(ctxkey.ClientRequestID).(string); strings.TrimSpace(clientRequestID) != "" {
 			return "client:" + strings.TrimSpace(clientRequestID)
 		}
@@ -355,6 +358,9 @@ func resolveUsageBillingPayloadFingerprint(ctx context.Context, requestPayloadHa
 		return payloadHash
 	}
 	if ctx != nil {
+		if detectorTraceID, _ := ctx.Value(ctxkey.DetectorTraceID).(string); strings.TrimSpace(detectorTraceID) != "" {
+			return "detector:" + strings.TrimSpace(detectorTraceID)
+		}
 		if clientRequestID, _ := ctx.Value(ctxkey.ClientRequestID).(string); strings.TrimSpace(clientRequestID) != "" {
 			return "client:" + strings.TrimSpace(clientRequestID)
 		}

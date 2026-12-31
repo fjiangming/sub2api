@@ -25,6 +25,14 @@ func TestResolveUsageBillingRequestID_ClientWinsOverPlainUpstream(t *testing.T) 
 	require.Equal(t, "client:client-shared-id", got)
 }
 
+func TestResolveUsageBillingRequestID_DetectorTraceWinsOverClientAndUpstream(t *testing.T) {
+	t.Parallel()
+	ctx := context.WithValue(context.Background(), ctxkey.ClientRequestID, "client-shared-id")
+	ctx = context.WithValue(ctx, ctxkey.DetectorTraceID, "dd_0123456789abcdef0123456789abcdef_1")
+	got := resolveUsageBillingRequestID(ctx, "resp_abc")
+	require.Equal(t, "detector:dd_0123456789abcdef0123456789abcdef_1", got)
+}
+
 func TestIsForcedUsageBillingRequestID(t *testing.T) {
 	t.Parallel()
 	require.True(t, isForcedUsageBillingRequestID("web_search:x"))
