@@ -1,0 +1,3518 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sub2API — AI API Gateway</title>
+  <script>
+    // 首屏渲染前同步用户本地 theme 或系统主题，避免黑白闪烁
+    (function () {
+      try {
+        var saved = localStorage.getItem('theme');
+        var theme = (saved === 'dark' || saved === 'light')
+          ? saved
+          : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (_) {}
+    })();
+  </script>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      font-size: 16px;
+    }
+
+    [data-theme="dark"] {
+      --bg-base: #02050D;
+      --surface-nav: rgba(4, 9, 20, 0.58);
+      --surface-card: rgba(6, 13, 28, 0.56);
+      --surface-card-hi: rgba(9, 18, 38, 0.80);
+      --surface-inset: rgba(3, 8, 19, 0.78);
+      --surface-pill: rgba(10, 22, 46, 0.56);
+      --border-hairline: rgba(186, 224, 255, 0.11);
+      --border-rim: rgba(186, 238, 255, 0.28);
+      --border-active: rgba(103, 232, 249, 0.46);
+      --reticle: rgba(121, 244, 189, 0.42);
+      --text-primary: #F4F8FF;
+      --text-secondary: #9BB0CD;
+      --text-muted: #61789B;
+      --accent-mint: #79F4BD;
+      --accent-cyan: #5CE1E6;
+      --accent-blue: #4C8DFF;
+      --spotlight: rgba(92, 225, 230, 0.11);
+      --top-specular: linear-gradient(90deg, transparent 5%, rgba(255, 255, 255, 0.28) 38%, rgba(121, 244, 189, 0.42) 55%, transparent 95%);
+      --vignette: radial-gradient(ellipse 88% 78% at 50% 38%, transparent 28%, rgba(2, 5, 13, 0.78) 100%);
+      --shadow-card: 0 28px 70px -28px rgba(0, 3, 12, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      --hero-metal: linear-gradient(180deg, #FFFFFF 0%, #DCE9FC 56%, #829CC0 100%);
+      --hero-prism: linear-gradient(110deg, #E8FFF6 0%, #79F4BD 30%, #5CE1E6 62%, #60A5FA 100%);
+      --btn-core-bg: #071226;
+      --btn-core-text: #F4F8FF;
+      --btn-ghost-bg: rgba(10, 20, 42, 0.52);
+      --btn-ghost-hover: rgba(16, 32, 64, 0.74);
+      --spec-col-hi: rgba(92, 225, 230, 0.055);
+      --spec-old-text: #7A90B0;
+    }
+
+    [data-theme="light"] {
+      --bg-base: #EEF3F9;
+      --surface-nav: rgba(246, 250, 255, 0.68);
+      --surface-card: rgba(255, 255, 255, 0.64);
+      --surface-card-hi: rgba(255, 255, 255, 0.86);
+      --surface-inset: rgba(8, 17, 36, 0.93);
+      --surface-pill: rgba(255, 255, 255, 0.72);
+      --border-hairline: rgba(15, 36, 72, 0.11);
+      --border-rim: rgba(14, 116, 144, 0.30);
+      --border-active: rgba(14, 165, 233, 0.50);
+      --reticle: rgba(14, 116, 144, 0.45);
+      --text-primary: #091529;
+      --text-secondary: #3E5372;
+      --text-muted: #6C82A3;
+      --accent-mint: #0D9488;
+      --accent-cyan: #0284C7;
+      --accent-blue: #2563EB;
+      --spotlight: rgba(2, 132, 199, 0.09);
+      --top-specular: linear-gradient(90deg, transparent 5%, rgba(255, 255, 255, 0.95) 45%, rgba(56, 189, 248, 0.45) 60%, transparent 95%);
+      --vignette: radial-gradient(ellipse 90% 80% at 50% 40%, transparent 32%, rgba(232, 240, 249, 0.72) 100%);
+      --shadow-card: 0 24px 56px -24px rgba(15, 35, 72, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      --hero-metal: linear-gradient(180deg, #071226 0%, #162B4D 62%, #3D5B82 100%);
+      --hero-prism: linear-gradient(110deg, #0F766E 0%, #0284C7 52%, #2563EB 100%);
+      --btn-core-bg: #0A172E;
+      --btn-core-text: #F8FBFF;
+      --btn-ghost-bg: rgba(255, 255, 255, 0.70);
+      --btn-ghost-hover: rgba(255, 255, 255, 0.94);
+      --spec-col-hi: rgba(2, 132, 199, 0.055);
+      --spec-old-text: #64748B;
+    }
+
+    body {
+      font-family: "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.6;
+      transition: background-color 0.45s ease, color 0.35s ease;
+    }
+
+    .font-mono {
+      font-family: "JetBrains Mono", "Cascadia Code", "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    /* ================= Dual-Layer Fluid Photonics Background ================= */
+    #fluid-webgl {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      display: block;
+      pointer-events: none;
+    }
+
+    #fluid-particles {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+      display: block;
+      pointer-events: none;
+      opacity: 0.88;
+    }
+
+    .ambient-vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background: var(--vignette);
+      transition: background 0.45s ease;
+    }
+
+    .precision-reticle-grid {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(148, 210, 255, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 210, 255, 0.045) 1px, transparent 1px);
+      background-size: 80px 80px;
+      mask-image: radial-gradient(circle 420px at var(--mx, 50%) var(--my, 38%), rgba(0, 0, 0, 0.9), transparent 100%);
+      -webkit-mask-image: radial-gradient(circle 420px at var(--mx, 50%) var(--my, 38%), rgba(0, 0, 0, 0.9), transparent 100%);
+    }
+
+    .page-shell {
+      position: relative;
+      z-index: 10;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* ================= Precision Hairline Glass Panel ================= */
+    .opt-panel {
+      position: relative;
+      background: var(--surface-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: 16px;
+      backdrop-filter: blur(26px) saturate(155%);
+      -webkit-backdrop-filter: blur(26px) saturate(155%);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+      transition: border-color 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.35s ease;
+    }
+
+    .opt-panel::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: var(--top-specular);
+      opacity: 0.78;
+      pointer-events: none;
+    }
+
+    .opt-panel::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(340px circle at var(--cx, 50%) var(--cy, 50%), var(--spotlight), transparent 68%);
+      opacity: 0;
+      transition: opacity 0.28s ease;
+      pointer-events: none;
+    }
+
+    .opt-panel:hover::before { opacity: 1; }
+    .opt-panel:hover { border-color: var(--border-rim); }
+
+    .reticle-tl, .reticle-br {
+      position: absolute;
+      width: 9px;
+      height: 9px;
+      pointer-events: none;
+      opacity: 0.65;
+    }
+    .reticle-tl {
+      top: 8px;
+      left: 8px;
+      border-top: 1px solid var(--reticle);
+      border-left: 1px solid var(--reticle);
+    }
+    .reticle-br {
+      bottom: 8px;
+      right: 8px;
+      border-bottom: 1px solid var(--reticle);
+      border-right: 1px solid var(--reticle);
+    }
+
+    /* ================= Header ================= */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      padding: 14px 24px 0;
+    }
+
+    .nav-bar {
+      max-width: 1220px;
+      margin: 0 auto;
+      height: 58px;
+      padding: 0 14px;
+      border-radius: 14px;
+      background: var(--surface-nav);
+      backdrop-filter: blur(28px) saturate(160%);
+      -webkit-backdrop-filter: blur(28px) saturate(160%);
+      border: 1px solid var(--border-hairline);
+      box-shadow: 0 14px 36px -20px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand-link {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      text-decoration: none;
+      color: var(--text-primary);
+      flex-shrink: 0;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      overflow: hidden;
+      border: 1px solid rgba(121, 244, 189, 0.28);
+      box-shadow: 0 0 18px rgba(92, 225, 230, 0.22);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(6, 17, 39, 0.65);
+    }
+
+    .brand-mark img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .brand-title {
+      font-size: 0.98rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 180px;
+    }
+
+    .sys-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--accent-mint);
+      background: rgba(121, 244, 189, 0.08);
+      border: 1px solid rgba(121, 244, 189, 0.22);
+      flex-shrink: 0;
+    }
+
+    .led-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #79F4BD;
+      box-shadow: 0 0 8px #79F4BD;
+      animation: ledBreath 2.4s ease-in-out infinite;
+    }
+
+    @keyframes ledBreath {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .nav-link {
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 500;
+      padding: 7px 13px;
+      border-radius: 9px;
+      transition: color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .nav-link:hover {
+      color: var(--text-primary);
+      background: rgba(148, 210, 255, 0.07);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .tool-btn {
+      height: 34px;
+      min-width: 34px;
+      padding: 0 9px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+      font-size: 0.76rem;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+
+    .tool-btn:hover {
+      color: var(--text-primary);
+      border-color: var(--border-hairline);
+      background: rgba(148, 210, 255, 0.07);
+    }
+
+    .tool-btn:focus-visible,
+    button:focus-visible,
+    a:focus-visible {
+      outline: 2px solid var(--accent-cyan);
+      outline-offset: 2px;
+    }
+
+    /* ================= Optical Conic Beam Primary Button ================= */
+    @property --beam-angle {
+      syntax: "<angle>";
+      initial-value: 0deg;
+      inherits: false;
+    }
+
+    .btn-beam {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1px;
+      border-radius: 12px;
+      border: none;
+      text-decoration: none;
+      cursor: pointer;
+      background: conic-gradient(from var(--beam-angle), rgba(148, 210, 255, 0.14) 0deg, rgba(148, 210, 255, 0.14) 245deg, #79F4BD 300deg, #5CE1E6 332deg, #4C8DFF 360deg);
+      animation: rotateBeam 4.2s linear infinite;
+      box-shadow: 0 12px 34px -12px rgba(92, 225, 230, 0.45);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+    }
+
+    .btn-beam:hover {
+      transform: translateY(-2px);
+      animation-duration: 1.8s;
+      box-shadow: 0 16px 40px -10px rgba(121, 244, 189, 0.58);
+    }
+
+    .btn-beam:active { transform: scale(0.98); }
+
+    .btn-beam-inner {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      border-radius: 11px;
+      background: linear-gradient(180deg, rgba(16, 36, 72, 0.92), var(--btn-core-bg));
+      color: var(--btn-core-text);
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      padding: 0 22px;
+      height: 46px;
+      font-size: 0.93rem;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+
+    .btn-beam.sm { border-radius: 10px; }
+    .btn-beam.sm .btn-beam-inner {
+      height: 32px;
+      padding: 0 14px;
+      font-size: 0.8rem;
+      border-radius: 9px;
+    }
+
+    @keyframes rotateBeam {
+      to { --beam-angle: 360deg; }
+    }
+
+    .btn-hairline {
+      height: 48px;
+      padding: 0 22px;
+      border-radius: 12px;
+      border: 1px solid var(--border-hairline);
+      background: var(--btn-ghost-bg);
+      color: var(--text-primary);
+      backdrop-filter: blur(18px);
+      font-size: 0.93rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.22s ease;
+    }
+
+    .btn-hairline:hover {
+      border-color: var(--border-rim);
+      background: var(--btn-ghost-hover);
+      transform: translateY(-2px);
+    }
+
+    /* ================= Hero Section ================= */
+    .hero {
+      padding: 64px 0 46px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+      gap: 48px;
+      align-items: center;
+    }
+
+    .tech-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 22px;
+      padding: 5px 14px 5px 8px;
+      border-radius: 999px;
+      background: var(--surface-card);
+      border: 1px solid var(--border-hairline);
+      backdrop-filter: blur(16px);
+      max-width: 100%;
+    }
+
+    .kicker-chip {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(92, 225, 230, 0.13);
+      border: 1px solid rgba(121, 244, 189, 0.25);
+      color: var(--accent-mint);
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+
+    .kicker-text {
+      overflow-wrap: anywhere;
+    }
+
+    .hero-title {
+      font-size: clamp(2.55rem, 4.9vw, 4.25rem);
+      font-weight: 700;
+      line-height: 1.09;
+      letter-spacing: -0.035em;
+      margin-bottom: 22px;
+    }
+
+    .metal-line {
+      display: block;
+      background: var(--hero-metal);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .prism-line {
+      display: block;
+      background: var(--hero-prism);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 28px rgba(92, 225, 230, 0.24));
+    }
+
+    .hero-desc {
+      font-size: 1.04rem;
+      line-height: 1.76;
+      color: var(--text-secondary);
+      max-width: 535px;
+      margin-bottom: 30px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    .hero-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border-hairline);
+      max-width: 535px;
+    }
+
+    .opt-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: var(--surface-pill);
+      border: 1px solid var(--border-hairline);
+      backdrop-filter: blur(14px);
+      font-size: 0.81rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .opt-pill svg {
+      color: var(--accent-cyan);
+      flex-shrink: 0;
+    }
+
+    /* ================= Holographic Telemetry Core ================= */
+    .core-card {
+      background: var(--surface-inset);
+      border: 1px solid rgba(186, 224, 255, 0.16);
+      border-radius: 18px;
+      color: #E8F2FF;
+      overflow: hidden;
+      backdrop-filter: blur(30px) saturate(160%);
+      -webkit-backdrop-filter: blur(30px) saturate(160%);
+      box-shadow: 0 36px 80px -28px rgba(0, 4, 16, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    .core-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(186, 224, 255, 0.1);
+      background: rgba(8, 17, 36, 0.72);
+    }
+
+    .core-id {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      color: #7FA0C9;
+    }
+
+    .proto-switch {
+      display: flex;
+      gap: 3px;
+      padding: 3px;
+      border-radius: 8px;
+      background: rgba(2, 6, 16, 0.72);
+      border: 1px solid rgba(186, 224, 255, 0.1);
+    }
+
+    .proto-btn {
+      border: none;
+      background: transparent;
+      color: #7C96B9;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .proto-btn:hover { color: #E8F2FF; }
+
+    .proto-btn.active {
+      background: rgba(92, 225, 230, 0.16);
+      color: #79F4BD;
+      box-shadow: inset 0 0 0 1px rgba(121, 244, 189, 0.32);
+    }
+
+    .scope-strip {
+      position: relative;
+      height: 74px;
+      border-bottom: 1px solid rgba(186, 224, 255, 0.09);
+      background: linear-gradient(180deg, rgba(8, 20, 44, 0.52), rgba(3, 8, 20, 0.2));
+      overflow: hidden;
+    }
+
+    #scope-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .scope-overlay-meta {
+      position: absolute;
+      top: 8px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.66rem;
+      letter-spacing: 0.09em;
+      color: #6B88AE;
+      pointer-events: none;
+    }
+
+    .conduit-map {
+      padding: 14px 16px 12px;
+      border-bottom: 1px solid rgba(186, 224, 255, 0.09);
+    }
+
+    .conduit-svg {
+      width: 100%;
+      height: 76px;
+      display: block;
+      overflow: visible;
+    }
+
+    .fiber-base {
+      fill: none;
+      stroke: rgba(148, 202, 255, 0.14);
+      stroke-width: 1.4;
+    }
+
+    .fiber-photon {
+      fill: none;
+      stroke: url(#photon-grad);
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-dasharray: 22 170;
+      animation: photonRun 1.75s linear infinite;
+    }
+
+    .fiber-photon.boost {
+      animation-duration: 0.72s;
+      stroke-width: 2.6;
+    }
+
+    @keyframes photonRun {
+      from { stroke-dashoffset: 192; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    .frame-stream {
+      padding: 14px 18px 16px;
+      font-size: 0.79rem;
+      line-height: 1.72;
+      min-height: 158px;
+    }
+
+    .frame-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+
+    .f-tag {
+      font-size: 0.66rem;
+      padding: 1px 6px;
+      border-radius: 4px;
+      letter-spacing: 0.06em;
+      font-weight: 700;
+    }
+
+    .f-tag.req { background: rgba(76, 141, 255, 0.18); color: #7DB4FF; }
+    .f-tag.route { background: rgba(92, 225, 230, 0.14); color: #5CE1E6; }
+    .f-tag.ok { background: rgba(121, 244, 189, 0.14); color: #79F4BD; }
+    .f-dim { color: #6B85A8; }
+    .f-hi { color: #E8F2FF; }
+    .f-num { color: #79F4BD; }
+
+    .cursor-bar {
+      display: inline-block;
+      width: 6px;
+      height: 13px;
+      background: #79F4BD;
+      vertical-align: middle;
+      margin-left: 3px;
+      animation: blinkBar 1s steps(1) infinite;
+    }
+
+    @keyframes blinkBar {
+      0%, 50% { opacity: 1; }
+      51%, 100% { opacity: 0; }
+    }
+
+    .core-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 11px 16px;
+      background: rgba(5, 11, 24, 0.85);
+      border-top: 1px solid rgba(186, 224, 255, 0.09);
+    }
+
+    .hud-stats {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .hud-stat {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.25;
+    }
+
+    .hud-k {
+      font-size: 0.65rem;
+      letter-spacing: 0.06em;
+      color: #6B85A8;
+    }
+
+    .hud-v {
+      font-size: 0.83rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: #E8F2FF;
+    }
+
+    .emit-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(121, 244, 189, 0.32);
+      background: rgba(121, 244, 189, 0.08);
+      color: #79F4BD;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .emit-btn:hover {
+      background: rgba(121, 244, 189, 0.18);
+      box-shadow: 0 0 18px rgba(121, 244, 189, 0.28);
+    }
+
+    /* ================= Sections ================= */
+    .section { padding: 42px 0; }
+
+    .section-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 26px;
+    }
+
+    .sec-index {
+      font-size: 0.72rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .sec-title {
+      font-size: clamp(1.58rem, 2.8vw, 2.2rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+
+    .sec-hint {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      max-width: 460px;
+    }
+
+    /* ================= Spectral Provider Matrix ================= */
+    .provider-strip {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .provider-cell {
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+      color: inherit;
+      font: inherit;
+    }
+
+    .provider-cell:hover { transform: translateY(-2px); }
+
+    .p-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .p-glyph {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid var(--border-hairline);
+      background: rgba(148, 210, 255, 0.05);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--p-color, var(--accent-cyan));
+      flex-shrink: 0;
+      box-shadow: inset 0 0 14px var(--p-soft, rgba(92, 225, 230, 0.14));
+    }
+
+    .p-name {
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .p-proto {
+      font-size: 0.71rem;
+      color: var(--text-muted);
+      letter-spacing: 0.02em;
+    }
+
+    .p-led {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--p-color, #79F4BD);
+      box-shadow: 0 0 10px var(--p-color, #79F4BD);
+      flex-shrink: 0;
+    }
+
+    /* ================= Precision Bento Architecture ================= */
+    .bento {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .span-7 { grid-column: span 7; }
+    .span-5 { grid-column: span 5; }
+    .span-6 { grid-column: span 6; }
+
+    .module-card {
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .mod-tag {
+      font-size: 0.68rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+      margin-bottom: 10px;
+      display: inline-block;
+    }
+
+    .mod-title {
+      font-size: 1.18rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+
+    .mod-desc {
+      font-size: 0.89rem;
+      color: var(--text-secondary);
+      line-height: 1.68;
+    }
+
+    .code-slab {
+      background: var(--surface-inset);
+      border: 1px solid rgba(186, 224, 255, 0.12);
+      border-radius: 12px;
+      overflow: hidden;
+      color: #DCE9FA;
+    }
+
+    .code-slab-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border-bottom: 1px solid rgba(186, 224, 255, 0.09);
+      background: rgba(10, 22, 46, 0.66);
+    }
+
+    .sdk-tabs { display: flex; gap: 4px; }
+
+    .sdk-btn {
+      border: none;
+      background: transparent;
+      color: #7992B5;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .sdk-btn.active {
+      background: rgba(92, 225, 230, 0.15);
+      color: #79F4BD;
+    }
+
+    .copy-pill {
+      border: 1px solid rgba(186, 224, 255, 0.16);
+      background: transparent;
+      color: #A4BCDD;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .copy-pill:hover {
+      color: #79F4BD;
+      border-color: rgba(121, 244, 189, 0.4);
+    }
+
+    .code-slab-body {
+      padding: 14px 16px;
+      font-size: 0.77rem;
+      line-height: 1.72;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    .node-matrix {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .node-row {
+      display: grid;
+      grid-template-columns: 110px 1fr 56px;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 13px;
+      border-radius: 10px;
+      background: rgba(148, 210, 255, 0.04);
+      border: 1px solid var(--border-hairline);
+      font-size: 0.76rem;
+    }
+
+    .node-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+    }
+
+    .bar-rail {
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(148, 210, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #79F4BD, #5CE1E6, #4C8DFF);
+      box-shadow: 0 0 12px rgba(92, 225, 230, 0.55);
+      transition: width 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .node-ms {
+      text-align: right;
+      color: var(--accent-mint);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-trio {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat-cell {
+      padding: 13px 14px;
+      border-radius: 11px;
+      background: rgba(148, 210, 255, 0.04);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .stat-cell-k {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .stat-cell-v {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .quota-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .quota-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.79rem;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    /* ================= Precision Comparison Spec Matrix ================= */
+    .spec-table-wrap { padding: 0; }
+
+    .spec-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    .spec-table th {
+      text-align: left;
+      padding: 16px 24px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .spec-table th.col-sub2,
+    .spec-table td.col-sub2 {
+      background: var(--spec-col-hi);
+      border-left: 1px solid var(--border-hairline);
+    }
+
+    .spec-table th.col-sub2 { color: var(--accent-mint); }
+
+    .spec-table td {
+      padding: 17px 24px;
+      border-bottom: 1px solid var(--border-hairline);
+      vertical-align: middle;
+    }
+
+    .spec-table tr:last-child td { border-bottom: none; }
+
+    .spec-dim {
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .spec-old {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--spec-old-text);
+      font-size: 0.88rem;
+    }
+
+    .spec-new {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--text-primary);
+      font-weight: 600;
+      font-size: 0.89rem;
+    }
+
+    .spec-check {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: rgba(121, 244, 189, 0.14);
+      border: 1px solid rgba(121, 244, 189, 0.36);
+      color: var(--accent-mint);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .spec-dash {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: rgba(148, 163, 184, 0.08);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* ================= Bottom Precision CTA ================= */
+    .cta-panel {
+      padding: 46px 36px;
+      text-align: center;
+    }
+
+    .cta-title {
+      font-size: clamp(1.65rem, 3vw, 2.3rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      margin-bottom: 12px;
+    }
+
+    .cta-sub {
+      font-size: 0.98rem;
+      color: var(--text-secondary);
+      max-width: 520px;
+      margin: 0 auto 26px;
+    }
+
+    /* ================= Footer ================= */
+    .site-footer {
+      margin-top: auto;
+      padding: 26px 0 34px;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .footer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 22px;
+    }
+
+    .footer-links a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      transition: color 0.2s ease;
+    }
+
+    .footer-links a:hover { color: var(--accent-cyan); }
+
+    /* ================= Optional Optics Lab (?studio=1) ================= */
+    .lab-dock {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+    }
+
+    .lab-panel {
+      width: 294px;
+      padding: 16px;
+      border-radius: 15px;
+      background: var(--surface-card-hi);
+      border: 1px solid var(--border-rim);
+      backdrop-filter: blur(28px);
+      -webkit-backdrop-filter: blur(28px);
+      box-shadow: 0 28px 64px -18px rgba(0, 4, 16, 0.72);
+      transform-origin: bottom right;
+      transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .lab-panel.collapsed {
+      opacity: 0;
+      transform: scale(0.92) translateY(10px);
+      pointer-events: none;
+      position: absolute;
+      bottom: 50px;
+      right: 0;
+    }
+
+    .lab-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .lab-title {
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .lab-badge {
+      font-size: 0.64rem;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(92, 225, 230, 0.12);
+      color: var(--accent-cyan);
+    }
+
+    .mat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .mat-btn {
+      border: 1px solid var(--border-hairline);
+      background: rgba(148, 210, 255, 0.04);
+      color: var(--text-secondary);
+      border-radius: 9px;
+      padding: 8px 5px;
+      font-size: 0.71rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+
+    .mat-btn.active {
+      color: var(--text-primary);
+      border-color: var(--accent-cyan);
+      background: rgba(92, 225, 230, 0.12);
+    }
+
+    .mat-bar {
+      width: 26px;
+      height: 5px;
+      border-radius: 999px;
+    }
+
+    .lab-slider { margin-bottom: 10px; }
+
+    .lab-slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.73rem;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .lab-slider input[type="range"] {
+      width: 100%;
+      accent-color: #5CE1E6;
+      cursor: pointer;
+    }
+
+    .lab-btn-row {
+      display: flex;
+      gap: 7px;
+      margin-top: 8px;
+    }
+
+    .lab-mini-btn {
+      flex: 1;
+      height: 31px;
+      border-radius: 8px;
+      border: 1px solid var(--border-hairline);
+      background: rgba(148, 210, 255, 0.05);
+      color: var(--text-primary);
+      font-size: 0.73rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .lab-mini-btn:hover {
+      border-color: var(--border-rim);
+      background: rgba(92, 225, 230, 0.12);
+    }
+
+    .lab-fab {
+      height: 42px;
+      padding: 0 15px;
+      border-radius: 999px;
+      border: 1px solid var(--border-rim);
+      background: var(--surface-card-hi);
+      color: var(--text-primary);
+      backdrop-filter: blur(22px);
+      font-size: 0.78rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 14px 36px -10px rgba(0, 4, 16, 0.65);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .lab-fab:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent-cyan);
+    }
+
+    /* ================= Responsive ================= */
+    @media (max-width: 1024px) {
+      .hero-grid { grid-template-columns: 1fr; gap: 36px; }
+      .hero { padding-top: 40px; }
+      .provider-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .span-7, .span-5, .span-6 { grid-column: span 12; }
+      .nav-links { display: none; }
+    }
+
+    @media (max-width: 640px) {
+      .site-header { padding: 10px 12px 0; }
+      .container { padding: 0 16px; }
+      .sys-pill { display: none; }
+      .provider-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stat-trio { grid-template-columns: 1fr; }
+      .spec-table th:nth-child(2),
+      .spec-table td:nth-child(2) { display: none; }
+      .spec-table th, .spec-table td { padding: 13px 14px; }
+      .cta-panel { padding: 32px 20px; }
+      .lab-dock { right: 12px; bottom: 12px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .btn-beam, .fiber-photon, .led-dot, .cursor-bar { animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Layer 0: Retina WebGL Liquid Photonics Shader -->
+  <canvas id="fluid-webgl" aria-hidden="true"></canvas>
+  <!-- Layer 1: Coupled Micro-Filament Flow Stream Particles -->
+  <canvas id="fluid-particles" aria-hidden="true"></canvas>
+  <!-- Layer 2-3: Depth Vignette & Cursor Coordinate Reticle -->
+  <div class="ambient-vignette" aria-hidden="true"></div>
+  <div class="precision-reticle-grid" aria-hidden="true"></div>
+
+  <div class="page-shell">
+    <!-- Precision Floating Header -->
+    <header class="site-header">
+      <nav class="nav-bar" aria-label="Primary navigation">
+        <a href="#top" class="brand-link">
+          <div class="brand-mark" id="brand-logo-wrap" aria-hidden="true">
+            <svg id="brand-logo-fallback" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="32" height="32">
+              <defs>
+                <linearGradient id="s2a-prod-bg" x1="72" y1="44" x2="442" y2="478" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#142B56"/>
+                  <stop offset=".52" stop-color="#0A1A39"/>
+                  <stop offset="1" stop-color="#061127"/>
+                </linearGradient>
+                <linearGradient id="s2a-prod-s" x1="4" y1="4" x2="20" y2="20" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#79F4BD"/>
+                  <stop offset=".48" stop-color="#39D9E7"/>
+                  <stop offset="1" stop-color="#3875F6"/>
+                </linearGradient>
+              </defs>
+              <rect width="512" height="512" rx="120" fill="url(#s2a-prod-bg)"/>
+              <g transform="translate(52 52) scale(17)" fill="none" stroke="url(#s2a-prod-s)" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.7">
+                <path d="m19.25 7.65-2.55-3.2a1.33 1.33 0 0 0-1.03-.5H8.58c-.34 0-.67.13-.91.37L4.15 7.65c-.93.88-.6 1.52.65 2.3l9.55 5.97"/>
+                <path d="m4.75 16.35 2.55 3.2c.25.31.63.5 1.03.5h7.09c.34 0 .67-.13.91-.37l3.52-3.33c.93-.88.6-1.52-.65-2.3L9.65 8.08"/>
+              </g>
+            </svg>
+            <img id="brand-logo-img" alt="Site Logo" hidden />
+          </div>
+          <span class="brand-title" id="brand-name">Sub2API</span>
+          <span class="sys-pill">
+            <span class="led-dot"></span>
+            <span data-i18n="nav.status">网关在线</span>
+          </span>
+        </a>
+
+        <div class="nav-links">
+          <a href="#providers" class="nav-link" data-i18n="nav.providers">模型生态</a>
+          <a href="#architecture" class="nav-link" data-i18n="nav.features">核心能力</a>
+          <a href="#comparison" class="nav-link" data-i18n="nav.compare">方案对比</a>
+          <a href="/model-plaza" target="_top" class="nav-link" id="nav-plaza-link" data-i18n="nav.plaza" hidden>模型广场</a>
+          <a href="#architecture" class="nav-link" id="nav-doc-link" data-i18n="nav.docs" hidden>接入文档</a>
+        </div>
+
+        <div class="nav-actions">
+          <button id="lang-btn" class="tool-btn font-mono" type="button" title="Switch language">EN</button>
+          <button id="theme-btn" class="tool-btn" type="button" aria-label="Toggle theme" title="切换深浅模式">
+            <svg id="svg-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <svg id="svg-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="display:none;"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </button>
+          <a href="/login" target="_top" class="btn-beam sm" id="nav-auth-btn">
+            <span class="btn-beam-inner" id="nav-auth-label">登录</span>
+          </a>
+        </div>
+      </nav>
+    </header>
+
+    <main id="top">
+      <!-- Hero Section -->
+      <section class="hero">
+        <div class="container">
+          <div class="hero-grid">
+            <!-- Hero Left -->
+            <div>
+              <div class="tech-kicker">
+                <span class="kicker-chip font-mono">LIQUID GATEWAY</span>
+                <span class="kicker-text" id="hero-eyebrow-text" data-i18n="hero.eyebrow">订阅配额汇聚 · 多模型统一路由</span>
+              </div>
+
+              <h1 class="hero-title">
+                <span class="metal-line" data-i18n="hero.titleLine1">将分散的 AI 订阅</span>
+                <span class="prism-line" data-i18n="hero.titleLine2">凝练为液态 API 洪流</span>
+              </h1>
+
+              <p class="hero-desc" data-i18n="hero.desc">
+                一个密钥，无缝调度 Claude、GPT、Gemini 与 Antigravity 多账号上游池。原生粘性会话保持、毫秒级故障切换、Token 级实时缓存与配额计费。
+              </p>
+
+              <div class="hero-actions">
+                <a href="/login" target="_top" class="btn-beam" id="hero-auth-btn">
+                  <span class="btn-beam-inner">
+                    <span id="hero-auth-label">立即开始接入</span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                  </span>
+                </a>
+                <button type="button" class="btn-hairline" id="hero-pulse-btn">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#5CE1E6" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                  <span data-i18n="hero.ctaSecondary">发射模拟路由脉冲</span>
+                </button>
+              </div>
+
+              <div class="hero-tags">
+                <div class="opt-pill">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3l4 4-4 4"/><path d="M20 7H4"/><path d="M8 21l-4-4 4-4"/><path d="M4 17h16"/></svg>
+                  <span data-i18n="tags.sub">订阅转标准 API</span>
+                </div>
+                <div class="opt-pill">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  <span data-i18n="tags.sticky">粘性会话保持</span>
+                </div>
+                <div class="opt-pill">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+                  <span data-i18n="tags.billing">实时缓存率与计费</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Hero Right: Precision Holographic Telemetry Core -->
+            <div>
+              <div class="core-card" id="telemetry-core">
+                <div class="core-header">
+                  <div class="core-id font-mono">
+                    <span class="led-dot"></span>
+                    <span>ROUTER.MATRIX // LIVE</span>
+                  </div>
+                  <div class="proto-switch font-mono" role="tablist">
+                    <button class="proto-btn active" data-proto="claude" type="button">Claude</button>
+                    <button class="proto-btn" data-proto="openai" type="button">OpenAI</button>
+                    <button class="proto-btn" data-proto="gemini" type="button">Gemini</button>
+                  </div>
+                </div>
+
+                <!-- Live 60Hz Token Throughput Oscilloscope -->
+                <div class="scope-strip">
+                  <canvas id="scope-canvas"></canvas>
+                  <div class="scope-overlay-meta font-mono">
+                    <span>STREAM TELEMETRY // 60HZ</span>
+                    <span id="scope-peak">PEAK 118.2 TOK/S</span>
+                  </div>
+                </div>
+
+                <!-- Optical Fiber Conduit Topology -->
+                <div class="conduit-map">
+                  <svg class="conduit-svg" viewBox="0 0 480 76" aria-label="Optical conduit routing">
+                    <defs>
+                      <linearGradient id="photon-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#79F4BD"/>
+                        <stop offset="50%" stop-color="#5CE1E6"/>
+                        <stop offset="100%" stop-color="#4C8DFF"/>
+                      </linearGradient>
+                    </defs>
+                    <path class="fiber-base" d="M 86 38 L 196 38"/>
+                    <path id="fiber-in" class="fiber-photon" d="M 86 38 L 196 38"/>
+
+                    <path class="fiber-base" d="M 284 38 C 326 38, 326 14, 370 14"/>
+                    <path class="fiber-base" d="M 284 38 C 326 38, 326 38, 370 38"/>
+                    <path class="fiber-base" d="M 284 38 C 326 38, 326 62, 370 62"/>
+                    <path id="fiber-out" class="fiber-photon" d="M 284 38 C 326 38, 326 14, 370 14"/>
+
+                    <g transform="translate(6, 20)">
+                      <rect width="80" height="36" rx="8" fill="rgba(10, 22, 46, 0.9)" stroke="rgba(186, 224, 255, 0.22)"/>
+                      <text x="40" y="15" text-anchor="middle" fill="#6F8BB0" font-size="8" font-family="ui-monospace, monospace">CLIENT</text>
+                      <text x="40" y="28" text-anchor="middle" fill="#F4F8FF" font-size="10" font-weight="700" font-family="ui-monospace, monospace">sk-s2a..</text>
+                    </g>
+
+                    <g transform="translate(196, 14)">
+                      <rect width="88" height="48" rx="10" fill="rgba(8, 22, 48, 0.96)" stroke="url(#photon-grad)" stroke-width="1.4"/>
+                      <text id="core-brand-label" x="44" y="22" text-anchor="middle" fill="#79F4BD" font-size="9" font-weight="700" font-family="ui-monospace, monospace">SUB2API</text>
+                      <text id="core-sticky-label" x="44" y="36" text-anchor="middle" fill="#9BB5D6" font-size="8.5" font-family="ui-monospace, monospace">STICKY #01</text>
+                    </g>
+
+                    <g id="up-0" transform="translate(370, 3)">
+                      <rect width="104" height="22" rx="6" fill="rgba(14, 42, 58, 0.85)" stroke="#79F4BD" stroke-width="1.1"/>
+                      <circle cx="11" cy="11" r="2.8" fill="#79F4BD"/>
+                      <text x="21" y="14.5" fill="#F4F8FF" font-size="9" font-family="ui-monospace, monospace">us-east-01</text>
+                    </g>
+                    <g id="up-1" transform="translate(370, 27)">
+                      <rect width="104" height="22" rx="6" fill="rgba(9, 20, 42, 0.72)" stroke="rgba(186, 224, 255, 0.16)"/>
+                      <circle cx="11" cy="11" r="2.8" fill="#5CE1E6"/>
+                      <text x="21" y="14.5" fill="#8EA7C9" font-size="9" font-family="ui-monospace, monospace">eu-west-02</text>
+                    </g>
+                    <g id="up-2" transform="translate(370, 51)">
+                      <rect width="104" height="22" rx="6" fill="rgba(9, 20, 42, 0.72)" stroke="rgba(186, 224, 255, 0.16)"/>
+                      <circle cx="11" cy="11" r="2.8" fill="#4C8DFF"/>
+                      <text x="21" y="14.5" fill="#8EA7C9" font-size="9" font-family="ui-monospace, monospace">ap-tok-03</text>
+                    </g>
+                  </svg>
+                </div>
+
+                <!-- Live Protocol Frames -->
+                <div class="frame-stream font-mono" id="frame-stream" aria-live="polite"></div>
+
+                <!-- HUD Footer -->
+                <div class="core-footer">
+                  <div class="hud-stats">
+                    <div class="hud-stat">
+                      <span class="hud-k font-mono">TTFT</span>
+                      <span class="hud-v font-mono" id="hud-ttft" style="color:#79F4BD;">284 ms</span>
+                    </div>
+                    <div class="hud-stat">
+                      <span class="hud-k" data-i18n="console.speed">输出速度</span>
+                      <span class="hud-v font-mono" id="hud-tps" style="color:#5CE1E6;">94.8 tok/s</span>
+                    </div>
+                    <div class="hud-stat">
+                      <span class="hud-k" data-i18n="console.cache">缓存率</span>
+                      <span class="hud-v font-mono" id="hud-cache" style="color:#93C5FD;">91.4%</span>
+                    </div>
+                  </div>
+                  <button type="button" class="emit-btn" id="replay-pulse-btn">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                    <span data-i18n="console.replay">重放调度</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 01. Supported Providers -->
+      <section id="providers" class="section">
+        <div class="container">
+          <div class="section-header">
+            <div>
+              <span class="sec-index font-mono" data-i18n="providers.kicker">01 // MULTI-PROVIDER ECOSYSTEM</span>
+              <h2 class="sec-title" data-i18n="providers.title">一个统一入口，驾驭全球前沿模型</h2>
+            </div>
+            <p class="sec-hint" data-i18n="providers.sub">点击任意模型厂商，向背景流场注入专属能谱脉冲并预览对应路由协议</p>
+          </div>
+
+          <div class="provider-strip">
+            <button type="button" class="opt-panel provider-cell" data-spot data-provider="claude" data-color="#F59E0B" style="--p-color:#F59E0B; --p-soft:rgba(245,158,11,0.16);">
+              <span class="p-left">
+                <span class="p-glyph">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>
+                </span>
+                <span>
+                  <span class="p-name" style="display:block;">Claude</span>
+                  <span class="p-proto font-mono" style="display:block;">Messages · Cache</span>
+                </span>
+              </span>
+              <span class="p-led"></span>
+            </button>
+
+            <button type="button" class="opt-panel provider-cell" data-spot data-provider="openai" data-color="#34D399" style="--p-color:#34D399; --p-soft:rgba(52,211,153,0.16);">
+              <span class="p-left">
+                <span class="p-glyph">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/></svg>
+                </span>
+                <span>
+                  <span class="p-name" style="display:block;">GPT / Codex</span>
+                  <span class="p-proto font-mono" style="display:block;">Responses · WS</span>
+                </span>
+              </span>
+              <span class="p-led"></span>
+            </button>
+
+            <button type="button" class="opt-panel provider-cell" data-spot data-provider="gemini" data-color="#60A5FA" style="--p-color:#60A5FA; --p-soft:rgba(96,165,250,0.16);">
+              <span class="p-left">
+                <span class="p-glyph">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6L12 2z"/></svg>
+                </span>
+                <span>
+                  <span class="p-name" style="display:block;">Gemini</span>
+                  <span class="p-proto font-mono" style="display:block;">Thinking · Native</span>
+                </span>
+              </span>
+              <span class="p-led"></span>
+            </button>
+
+            <button type="button" class="opt-panel provider-cell" data-spot data-provider="claude" data-color="#FB7185" style="--p-color:#FB7185; --p-soft:rgba(251,113,133,0.16);">
+              <span class="p-left">
+                <span class="p-glyph">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3L4 20h16L12 3z"/><path d="M8.5 14h7"/></svg>
+                </span>
+                <span>
+                  <span class="p-name" style="display:block;">Antigravity</span>
+                  <span class="p-proto font-mono" style="display:block;">Agentic · Stream</span>
+                </span>
+              </span>
+              <span class="p-led"></span>
+            </button>
+
+            <button type="button" class="opt-panel provider-cell" data-spot data-provider="openai" data-color="#5CE1E6" style="--p-color:#5CE1E6; --p-soft:rgba(92,225,230,0.16);">
+              <span class="p-left">
+                <span class="p-glyph">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg>
+                </span>
+                <span>
+                  <span class="p-name" style="display:block;" data-i18n="providers.more">更多兼容</span>
+                  <span class="p-proto font-mono" style="display:block;">Grok · Kimi · Custom</span>
+                </span>
+              </span>
+              <span class="p-led"></span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 02. Precision Bento Capabilities -->
+      <section id="architecture" class="section">
+        <div class="container">
+          <div class="section-header">
+            <div>
+              <span class="sec-index font-mono" data-i18n="bento.kicker">02 // ENGINEERED FOR FLOW</span>
+              <h2 class="sec-title" data-i18n="bento.title">为高强度 AI 编程与生产负载而设计</h2>
+            </div>
+            <p class="sec-hint" data-i18n="bento.sub">不仅视觉丝滑，更在协议保真、账号池容错与成本可观测性上做到极致</p>
+          </div>
+
+          <div class="bento">
+            <!-- Bento 1 -->
+            <article class="opt-panel module-card span-7" data-spot>
+              <span class="reticle-tl" aria-hidden="true"></span>
+              <span class="reticle-br" aria-hidden="true"></span>
+              <div>
+                <span class="mod-tag font-mono">MOD.01 // UNIFIED GATEWAY</span>
+                <h3 class="mod-title" data-i18n="bento.c1Title">一键接入主流 AI 工具与原生 SDK</h3>
+                <p class="mod-desc" data-i18n="bento.c1Desc">只需替换 Base URL 与统一 API Key，即可零改造接入 Claude Code、Codex CLI、Gemini CLI 及任意 OpenAI/Anthropic 客户端。</p>
+              </div>
+              <div class="code-slab">
+                <div class="code-slab-bar">
+                  <div class="sdk-tabs font-mono">
+                    <button class="sdk-btn active" data-sdk="claude" type="button">Claude Code</button>
+                    <button class="sdk-btn" data-sdk="codex" type="button">Codex CLI</button>
+                    <button class="sdk-btn" data-sdk="curl" type="button">cURL</button>
+                  </div>
+                  <button class="copy-pill" id="copy-code-btn" type="button" data-i18n="bento.copy">复制</button>
+                </div>
+                <pre class="code-slab-body font-mono" id="sdk-code"></pre>
+              </div>
+            </article>
+
+            <!-- Bento 2 -->
+            <article class="opt-panel module-card span-5" data-spot>
+              <span class="reticle-tl" aria-hidden="true"></span>
+              <span class="reticle-br" aria-hidden="true"></span>
+              <div>
+                <span class="mod-tag font-mono">MOD.02 // ACCOUNT POOLING</span>
+                <h3 class="mod-title" data-i18n="bento.c2Title">多账号池智能负载均衡</h3>
+                <p class="mod-desc" data-i18n="bento.c2Desc">自动感知上游限流、并发槽位与冷却窗口，毫秒级无感故障切换，告别单号风控与中断。</p>
+              </div>
+              <div class="node-matrix font-mono" id="node-matrix">
+                <div class="node-row">
+                  <span class="node-label"><span class="led-dot"></span>pool-us-01</span>
+                  <div class="bar-rail"><div class="bar-fill" style="width:74%;"></div></div>
+                  <span class="node-ms">134ms</span>
+                </div>
+                <div class="node-row">
+                  <span class="node-label"><span class="led-dot" style="background:#5CE1E6;box-shadow:0 0 8px #5CE1E6;"></span>pool-eu-02</span>
+                  <div class="bar-rail"><div class="bar-fill" style="width:48%;"></div></div>
+                  <span class="node-ms">172ms</span>
+                </div>
+                <div class="node-row">
+                  <span class="node-label"><span class="led-dot" style="background:#4C8DFF;box-shadow:0 0 8px #4C8DFF;"></span>pool-ap-03</span>
+                  <div class="bar-rail"><div class="bar-fill" style="width:31%;"></div></div>
+                  <span class="node-ms">118ms</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- Bento 3 -->
+            <article class="opt-panel module-card span-6" data-spot>
+              <span class="reticle-tl" aria-hidden="true"></span>
+              <span class="reticle-br" aria-hidden="true"></span>
+              <div>
+                <span class="mod-tag font-mono">MOD.03 // STICKY SESSION</span>
+                <h3 class="mod-title" data-i18n="bento.c3Title">会话粘性锁定 · 最大化 Prompt 缓存命中</h3>
+                <p class="mod-desc" data-i18n="bento.c3Desc">长上下文编程会话自动绑定至同一上游节点，大幅提升 Prompt Cache 读取命中率，显著降低推理延迟与成本。</p>
+              </div>
+              <div class="stat-trio">
+                <div class="stat-cell">
+                  <div class="stat-cell-k" data-i18n="bento.mCache">平均缓存率</div>
+                  <div class="stat-cell-v font-mono" style="color:var(--accent-mint);">88.6%</div>
+                </div>
+                <div class="stat-cell">
+                  <div class="stat-cell-k" data-i18n="bento.mSticky">会话粘性命中</div>
+                  <div class="stat-cell-v font-mono" style="color:var(--accent-cyan);">99.4%</div>
+                </div>
+                <div class="stat-cell">
+                  <div class="stat-cell-k" data-i18n="bento.mSwitch">故障切换耗时</div>
+                  <div class="stat-cell-v font-mono" style="color:var(--accent-blue);">&lt; 45ms</div>
+                </div>
+              </div>
+            </article>
+
+            <!-- Bento 4 -->
+            <article class="opt-panel module-card span-6" data-spot>
+              <span class="reticle-tl" aria-hidden="true"></span>
+              <span class="reticle-br" aria-hidden="true"></span>
+              <div>
+                <span class="mod-tag font-mono">MOD.04 // QUOTA &amp; BILLING</span>
+                <h3 class="mod-title" data-i18n="bento.c4Title">Token 级透明账单与多维配额管控</h3>
+                <p class="mod-desc" data-i18n="bento.c4Desc">支持 5 小时窗口、日/周/月配额与独立 API Key 预算上限，每次请求的输入、输出与缓存读写清晰可核验。</p>
+              </div>
+              <div class="quota-stack">
+                <div>
+                  <div class="quota-meta">
+                    <span data-i18n="bento.q5h">5 小时滑动配额</span>
+                    <span class="font-mono">$4.20 / $15.00</span>
+                  </div>
+                  <div class="bar-rail" style="height:6px;">
+                    <div class="bar-fill" style="width:28%;"></div>
+                  </div>
+                </div>
+                <div>
+                  <div class="quota-meta">
+                    <span data-i18n="bento.qMonth">本月团队预算</span>
+                    <span class="font-mono">$126.80 / $300.00</span>
+                  </div>
+                  <div class="bar-rail" style="height:6px;">
+                    <div class="bar-fill" style="width:42%;"></div>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 03. Precision Spec Comparison Matrix -->
+      <section id="comparison" class="section">
+        <div class="container">
+          <div class="section-header">
+            <div>
+              <span class="sec-index font-mono" data-i18n="compare.kicker">03 // WHY CHOOSE US</span>
+              <h2 class="sec-title" data-i18n="compare.title">告别订阅孤岛，释放全部额度价值</h2>
+            </div>
+            <p class="sec-hint" data-i18n="compare.sub">从分散的个人月付账号，升级为高可用、可观测的统一网关基础设施</p>
+          </div>
+
+          <div class="opt-panel spec-table-wrap" data-spot>
+            <span class="reticle-tl" aria-hidden="true"></span>
+            <span class="reticle-br" aria-hidden="true"></span>
+            <table class="spec-table">
+              <thead>
+                <tr>
+                  <th data-i18n="compare.colDim">维度</th>
+                  <th data-i18n="compare.colOfficial">传统独立订阅</th>
+                  <th class="col-sub2" id="compare-brand-col">Sub2API 液态网关</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="spec-dim" data-i18n="compare.r1">计费方式</td>
+                  <td>
+                    <span class="spec-old">
+                      <span class="spec-dash" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14"/></svg></span>
+                      <span data-i18n="compare.r1b">固定月费，用不完也浪费</span>
+                    </span>
+                  </td>
+                  <td class="col-sub2">
+                    <span class="spec-new">
+                      <span class="spec-check" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M5 13l4 4L19 7"/></svg></span>
+                      <span data-i18n="compare.r1g">按量实时计费，配额共享</span>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="spec-dim" data-i18n="compare.r2">多模型体验</td>
+                  <td>
+                    <span class="spec-old">
+                      <span class="spec-dash" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14"/></svg></span>
+                      <span data-i18n="compare.r2b">单一厂商，频繁切换账号</span>
+                    </span>
+                  </td>
+                  <td class="col-sub2">
+                    <span class="spec-new">
+                      <span class="spec-check" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M5 13l4 4L19 7"/></svg></span>
+                      <span data-i18n="compare.r2g">一枚 Key 自由调度 Claude / GPT / Gemini</span>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="spec-dim" data-i18n="compare.r3">高并发稳定性</td>
+                  <td>
+                    <span class="spec-old">
+                      <span class="spec-dash" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14"/></svg></span>
+                      <span data-i18n="compare.r3b">单账号极易触发 429 限速</span>
+                    </span>
+                  </td>
+                  <td class="col-sub2">
+                    <span class="spec-new">
+                      <span class="spec-check" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M5 13l4 4L19 7"/></svg></span>
+                      <span data-i18n="compare.r3g">多账号池自动轮转与无缝 Failover</span>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="spec-dim" data-i18n="compare.r4">团队与风控治理</td>
+                  <td>
+                    <span class="spec-old">
+                      <span class="spec-dash" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14"/></svg></span>
+                      <span data-i18n="compare.r4b">账单黑盒，无法按成员限额</span>
+                    </span>
+                  </td>
+                  <td class="col-sub2">
+                    <span class="spec-new">
+                      <span class="spec-check" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M5 13l4 4L19 7"/></svg></span>
+                      <span data-i18n="compare.r4g">分 Key 预算、缓存率追踪与完整审计</span>
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom Precision CTA -->
+      <section id="cta" class="section" style="padding-bottom:64px;">
+        <div class="container">
+          <div class="opt-panel cta-panel" data-spot>
+            <span class="reticle-tl" aria-hidden="true"></span>
+            <span class="reticle-br" aria-hidden="true"></span>
+            <span class="sec-index font-mono">READY TO FLOW</span>
+            <h2 class="cta-title" data-i18n="cta.title">准备好让你的 AI 工作流丝滑流动了吗？</h2>
+            <p class="cta-sub" data-i18n="cta.desc">立即登录控制台创建你的第一枚统一 API Key，体验原生协议保真与实时流体调度。</p>
+            <div style="display:flex; justify-content:center; gap:14px; flex-wrap:wrap;">
+              <a href="/login" target="_top" class="btn-beam" id="cta-auth-btn">
+                <span class="btn-beam-inner" id="cta-auth-label">登录 / 注册体验</span>
+              </a>
+              <a href="#architecture" class="btn-hairline" id="cta-doc-btn" data-i18n="cta.btnSecondary">查看接入文档</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+      <div class="container footer-row">
+        <p>&copy; <span id="footer-year">2027</span> <span id="footer-brand-name">Sub2API</span>. <span data-i18n="footer.rights">保留所有权利。</span></p>
+        <div class="footer-links">
+          <a href="#architecture" id="footer-doc-link" data-i18n="footer.docs" hidden>接入文档</a>
+          <a href="/model-plaza" target="_top" id="footer-plaza-link" data-i18n="footer.plaza" hidden>模型广场</a>
+          <a href="https://github.com/Wei-Shaw/sub2api" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Optional Optics Lab: hidden in production, enable via ?studio=1 -->
+  <aside class="lab-dock" id="lab-dock" aria-label="Optics Lab" hidden>
+    <div id="lab-panel" class="lab-panel collapsed">
+      <div class="lab-head">
+        <span class="lab-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5CE1E6" stroke-width="2.1"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+          <span data-i18n="lab.title">光学流体实验室</span>
+        </span>
+        <span id="engine-tag" class="lab-badge font-mono">WEBGL RETINA</span>
+      </div>
+
+      <div class="mat-grid">
+        <button class="mat-btn active" data-mat="obsidian" type="button">
+          <span class="mat-bar" style="background:linear-gradient(90deg,#0F172A,#5CE1E6,#79F4BD);"></span>
+          <span data-i18n="lab.obsidian">液态黑曜石</span>
+        </button>
+        <button class="mat-btn" data-mat="chrome" type="button">
+          <span class="mat-bar" style="background:linear-gradient(90deg,#18181B,#A1A1AA,#FFFFFF);"></span>
+          <span data-i18n="lab.chrome">量子水银</span>
+        </button>
+        <button class="mat-btn" data-mat="prism" type="button">
+          <span class="mat-bar" style="background:linear-gradient(90deg,#6D28D9,#EC4899,#22D3EE);"></span>
+          <span data-i18n="lab.prism">极光棱镜</span>
+        </button>
+      </div>
+
+      <div class="lab-slider">
+        <div class="lab-slider-head">
+          <span data-i18n="lab.speed">流动速度</span>
+          <span id="out-speed" class="font-mono">1.0x</span>
+        </div>
+        <input id="in-speed" type="range" min="0.1" max="3.0" step="0.1" value="1.0" />
+      </div>
+
+      <div class="lab-slider">
+        <div class="lab-slider-head">
+          <span data-i18n="lab.spec">光学光泽</span>
+          <span id="out-spec" class="font-mono">1.0x</span>
+        </div>
+        <input id="in-spec" type="range" min="0.2" max="2.4" step="0.1" value="1.0" />
+      </div>
+
+      <div class="lab-slider">
+        <div class="lab-slider-head">
+          <span data-i18n="lab.filaments">流体等势线</span>
+          <span id="out-contour" class="font-mono">0.80</span>
+        </div>
+        <input id="in-contour" type="range" min="0.0" max="2.0" step="0.1" value="0.8" />
+      </div>
+
+      <div class="lab-btn-row">
+        <button id="btn-pause" class="lab-mini-btn" type="button" data-i18n="lab.pause">暂停流体</button>
+        <button id="btn-particles" class="lab-mini-btn" type="button" data-i18n="lab.particles">微流光丝: 开</button>
+      </div>
+    </div>
+
+    <button id="lab-fab" class="lab-fab" type="button">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5CE1E6" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+      <span data-i18n="lab.fab">光学流体调参</span>
+    </button>
+  </aside>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+         0. Optional Override Config (同域名反代部署时无需修改任何项)
+         ===================================================================== */
+      const LANDING_CONFIG = Object.assign({
+        // 留空表示使用相对路径（自动适配任意多域名与未来换域名）
+        // 仅在独立外部域名托管时可设为例如 'https://api.example.com'
+        appOrigin: '',
+        // 默认流体材质：'obsidian' | 'chrome' | 'prism'
+        defaultMaterial: 'obsidian',
+        defaultSpeed: 1.0,
+        defaultSheen: 1.0,
+        defaultContour: 0.80,
+        // 生产默认隐藏调参浮窗，可在 URL 附加 ?studio=1 随时呼出
+        showOpticsLab: false
+      }, window.SUB2API_LANDING_CONFIG || {});
+
+      function sanitizeHttpUrl(raw) {
+        if (typeof raw !== 'string') return '';
+        const trimmed = raw.trim();
+        if (!trimmed) return '';
+        try {
+          const parsed = new URL(trimmed, window.location.href);
+          if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+            return parsed.href;
+          }
+        } catch (_) {}
+        return '';
+      }
+
+      function sanitizeImageUrl(raw) {
+        if (typeof raw !== 'string') return '';
+        const trimmed = raw.trim();
+        if (!trimmed) return '';
+        if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return trimmed;
+        if (/^data:image\//i.test(trimmed)) return trimmed;
+        return sanitizeHttpUrl(trimmed);
+      }
+
+      function resolveAppOrigin() {
+        const params = new URLSearchParams(window.location.search);
+        const queryApp = sanitizeHttpUrl(params.get('app') || '');
+        if (queryApp) return queryApp.replace(/\/+$/, '');
+        const cfgOrigin = sanitizeHttpUrl(LANDING_CONFIG.appOrigin);
+        if (cfgOrigin) return cfgOrigin.replace(/\/+$/, '');
+        return '';
+      }
+
+      const APP_ORIGIN = resolveAppOrigin();
+      const IS_CROSS_ORIGIN = Boolean(APP_ORIGIN && APP_ORIGIN !== window.location.origin);
+
+      function buildAppRoute(path) {
+        const cleanPath = path.startsWith('/') ? path : '/' + path;
+        return APP_ORIGIN ? APP_ORIGIN + cleanPath : cleanPath;
+      }
+
+      function isStudioQueryEnabled() {
+        if (LANDING_CONFIG.showOpticsLab) return true;
+        try {
+          if (new URLSearchParams(window.location.search).get('studio') === '1') return true;
+        } catch (_) {}
+        try {
+          if (window.parent && window.parent !== window && window.parent.location && window.parent.location.search) {
+            if (new URLSearchParams(window.parent.location.search).get('studio') === '1') return true;
+          }
+        } catch (_) {}
+        return false;
+      }
+
+      /* =====================================================================
+         1. Theme, Locale & Auth State Synchronization with Main Sub2API App
+         ===================================================================== */
+      const THEME_KEY = 'theme';
+      const LOCALE_KEY = 'sub2api_locale';
+      const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      function detectInitialTheme() {
+        try {
+          const saved = localStorage.getItem(THEME_KEY);
+          if (saved === 'dark' || saved === 'light') return saved;
+        } catch (_) {}
+        return (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+      }
+
+      function detectInitialLocale() {
+        try {
+          const saved = localStorage.getItem(LOCALE_KEY);
+          if (saved === 'zh' || saved === 'en') return saved;
+        } catch (_) {}
+        const navLang = (navigator.language || '').toLowerCase();
+        return navLang.startsWith('zh') ? 'zh' : 'en';
+      }
+
+      function detectAuthState() {
+        if (IS_CROSS_ORIGIN) {
+          return { isAuthenticated: false, isAdmin: false };
+        }
+        try {
+          const token = localStorage.getItem('auth_token');
+          const rawUser = localStorage.getItem('auth_user');
+          if (!token || !rawUser) return { isAuthenticated: false, isAdmin: false };
+          const expiresAtRaw = localStorage.getItem('token_expires_at');
+          if (expiresAtRaw) {
+            const expiresAt = Number(expiresAtRaw);
+            if (Number.isFinite(expiresAt) && expiresAt > 0 && Date.now() > expiresAt) {
+              return { isAuthenticated: false, isAdmin: false };
+            }
+          }
+          const user = JSON.parse(rawUser);
+          if (!user || typeof user !== 'object') return { isAuthenticated: false, isAdmin: false };
+          return { isAuthenticated: true, isAdmin: user.role === 'admin' };
+        } catch (_) {
+          return { isAuthenticated: false, isAdmin: false };
+        }
+      }
+
+      let currentLang = detectInitialLocale();
+      let authState = detectAuthState();
+      const siteState = {
+        siteName: 'Sub2API',
+        siteSubtitle: '',
+        siteLogo: '',
+        docUrl: '',
+        apiBaseUrl: '',
+        modelPlazaEnabled: false,
+        modelPlazaRequireAuth: false
+      };
+
+      const footerYearEl = document.getElementById('footer-year');
+      if (footerYearEl) footerYearEl.textContent = String(new Date().getFullYear());
+
+      /* =====================================================================
+         2. Precision Liquid Photonics WebGL Engine (Default: Obsidian)
+         ===================================================================== */
+      const glCanvas = document.getElementById('fluid-webgl');
+      const ptCanvas = document.getElementById('fluid-particles');
+      const engineTag = document.getElementById('engine-tag');
+
+      const MATERIALS = {
+        dark: {
+          obsidian: {
+            base: [0.008, 0.018, 0.045],
+            deep: [0.022, 0.078, 0.165],
+            filmA: [0.160, 0.875, 0.895],
+            filmB: [0.460, 0.975, 0.725],
+            rim: [0.180, 0.480, 0.960],
+            spec: [0.800, 0.980, 0.960]
+          },
+          chrome: {
+            base: [0.014, 0.015, 0.019],
+            deep: [0.115, 0.122, 0.138],
+            filmA: [0.560, 0.590, 0.650],
+            filmB: [0.920, 0.940, 0.975],
+            rim: [0.380, 0.410, 0.470],
+            spec: [1.000, 1.000, 1.000]
+          },
+          prism: {
+            base: [0.036, 0.012, 0.095],
+            deep: [0.175, 0.048, 0.365],
+            filmA: [0.080, 0.880, 0.980],
+            filmB: [0.940, 0.260, 0.760],
+            rim: [0.480, 0.280, 1.000],
+            spec: [0.880, 0.950, 1.000]
+          }
+        },
+        light: {
+          obsidian: {
+            base: [0.935, 0.960, 0.982],
+            deep: [0.815, 0.905, 0.965],
+            filmA: [0.120, 0.660, 0.820],
+            filmB: [0.140, 0.760, 0.640],
+            rim: [0.220, 0.500, 0.940],
+            spec: [1.000, 1.000, 1.000]
+          },
+          chrome: {
+            base: [0.955, 0.958, 0.965],
+            deep: [0.810, 0.820, 0.842],
+            filmA: [0.420, 0.440, 0.480],
+            filmB: [0.680, 0.700, 0.740],
+            rim: [0.300, 0.320, 0.360],
+            spec: [1.000, 1.000, 1.000]
+          },
+          prism: {
+            base: [0.955, 0.935, 0.985],
+            deep: [0.855, 0.805, 0.965],
+            filmA: [0.080, 0.680, 0.900],
+            filmB: [0.860, 0.240, 0.680],
+            rim: [0.460, 0.260, 0.940],
+            spec: [1.000, 1.000, 1.000]
+          }
+        }
+      };
+
+      const initialTheme = detectInitialTheme();
+      const initialMaterial = MATERIALS.dark[LANDING_CONFIG.defaultMaterial] ? LANDING_CONFIG.defaultMaterial : 'obsidian';
+
+      const state = {
+        theme: initialTheme,
+        material: initialMaterial,
+        speed: prefersReduced ? 0.25 : Number(LANDING_CONFIG.defaultSpeed) || 1.0,
+        sheen: Number(LANDING_CONFIG.defaultSheen) || 1.0,
+        contour: Number.isFinite(Number(LANDING_CONFIG.defaultContour)) ? Number(LANDING_CONFIG.defaultContour) : 0.80,
+        paused: false,
+        showStreams: true,
+        time: 0,
+        mx: 0.56,
+        my: 0.46,
+        tx: 0.56,
+        ty: 0.46,
+        vx: 0,
+        vy: 0,
+        trails: Array.from({ length: 12 }, () => ({ x: 0.5, y: 0.5, s: 0 })),
+        tIdx: 0,
+        pulse: { x: 0.68, y: 0.52, age: 10, active: false, color: [0.475, 0.957, 0.741] },
+        curMat: JSON.parse(JSON.stringify(MATERIALS[initialTheme][initialMaterial])),
+        scopeEnergy: 0.22
+      };
+
+      function hexToVec3(hex) {
+        const n = parseInt(hex.replace('#', ''), 16);
+        return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+      }
+
+      function emitFluidPulse(nx, ny, hex) {
+        state.pulse.x = Math.max(0.04, Math.min(0.96, nx));
+        state.pulse.y = Math.max(0.04, Math.min(0.96, ny));
+        state.pulse.age = 0;
+        state.pulse.active = true;
+        state.pulse.color = hexToVec3(hex || '#79F4BD');
+        state.scopeEnergy = 1.0;
+      }
+
+      function emitFromElement(el, hex) {
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        emitFluidPulse((r.left + r.width * 0.5) / window.innerWidth, 1.0 - (r.top + r.height * 0.5) / window.innerHeight, hex);
+      }
+
+      function lerpMaterial(dt) {
+        const target = MATERIALS[state.theme][state.material];
+        const k = Math.min(1, dt * 4.8);
+        for (const key of ['base', 'deep', 'filmA', 'filmB', 'rim', 'spec']) {
+          for (let i = 0; i < 3; i++) {
+            state.curMat[key][i] += (target[key][i] - state.curMat[key][i]) * k;
+          }
+        }
+      }
+
+      let lastTrailMs = 0;
+      window.addEventListener('pointermove', (e) => {
+        const nx = e.clientX / window.innerWidth;
+        const ny = 1.0 - e.clientY / window.innerHeight;
+        state.tx = nx;
+        state.ty = ny;
+        document.documentElement.style.setProperty('--mx', e.clientX + 'px');
+        document.documentElement.style.setProperty('--my', e.clientY + 'px');
+
+        const now = performance.now();
+        if (now - lastTrailMs > 26) {
+          lastTrailMs = now;
+          state.trails[state.tIdx] = { x: nx, y: ny, s: 1.0 };
+          state.tIdx = (state.tIdx + 1) % state.trails.length;
+        }
+      }, { passive: true });
+
+      window.addEventListener('pointerdown', (e) => {
+        if (e.target && e.target.closest && e.target.closest('.lab-dock')) return;
+        emitFluidPulse(e.clientX / window.innerWidth, 1.0 - e.clientY / window.innerHeight, state.theme === 'dark' ? '#5CE1E6' : '#0284C7');
+      }, { passive: true });
+
+      document.querySelectorAll('[data-spot]').forEach((el) => {
+        el.addEventListener('pointermove', (e) => {
+          const r = el.getBoundingClientRect();
+          el.style.setProperty('--cx', (e.clientX - r.left) + 'px');
+          el.style.setProperty('--cy', (e.clientY - r.top) + 'px');
+        }, { passive: true });
+      });
+
+      function createWebGLEngine() {
+        const gl = glCanvas.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
+        if (!gl) return null;
+
+        const vsSrc = `
+          attribute vec2 a_pos;
+          void main() {
+            gl_Position = vec4(a_pos, 0.0, 1.0);
+          }
+        `;
+
+        const fsSrc = `
+          precision highp float;
+          uniform vec2 u_res;
+          uniform float u_time;
+          uniform float u_sheen;
+          uniform float u_contour;
+          uniform float u_light;
+          uniform vec2 u_mouse;
+          uniform vec2 u_vel;
+          uniform vec3 u_trails[12];
+          uniform vec4 u_pulse;
+          uniform vec3 u_pulseColor;
+          uniform vec3 u_base;
+          uniform vec3 u_deep;
+          uniform vec3 u_filmA;
+          uniform vec3 u_filmB;
+          uniform vec3 u_rim;
+          uniform vec3 u_spec;
+
+          vec3 liquidField(vec2 p, float t) {
+            vec2 q = p;
+            float amp = 0.56;
+            float h = 0.0;
+            float ridgeAcc = 0.0;
+            mat2 rot = mat2(0.84, -0.54, 0.54, 0.84);
+
+            for (int i = 0; i < 6; i++) {
+              float fi = float(i);
+              float phase = t * (0.42 + fi * 0.09);
+              vec2 w = vec2(
+                sin(q.y * 1.48 + phase + fi * 1.15),
+                cos(q.x * 1.36 - phase * 0.88 + fi * 0.85)
+              );
+              q = rot * (q + w * (0.34 * amp)) * 1.16 + vec2(0.31, -0.24);
+              float wave = sin(q.x * 1.12 + q.y * 0.94 - phase * 0.5);
+              h += wave * amp;
+              float filament = 1.0 - abs(wave);
+              float f2 = filament * filament;
+              ridgeAcc += (f2 * f2) * amp;
+              amp *= 0.62;
+            }
+            return vec3(h, ridgeAcc, length(q) * 0.14);
+          }
+
+          void main() {
+            vec2 uv = gl_FragCoord.xy / u_res.xy;
+            float aspect = u_res.x / max(u_res.y, 1.0);
+            vec2 p = (uv - 0.5) * vec2(aspect, 1.0) * 2.25;
+
+            vec2 mPos = (u_mouse - 0.5) * vec2(aspect, 1.0) * 2.25;
+            vec2 dM = p - mPos;
+            float mDist2 = dot(dM, dM);
+            float mHalo = exp(-mDist2 * 2.8);
+            p += vec2(-dM.y, dM.x) * (0.28 * mHalo) - u_vel * (3.2 * mHalo);
+
+            float wake = 0.0;
+            for (int i = 0; i < 12; i++) {
+              vec3 tr = u_trails[i];
+              if (tr.z > 0.01) {
+                vec2 tp = (tr.xy - 0.5) * vec2(aspect, 1.0) * 2.25;
+                vec2 d = p - tp;
+                float g = exp(-dot(d, d) * 7.8) * tr.z;
+                p += vec2(-d.y, d.x) * g * 0.18;
+                wake += g;
+              }
+            }
+
+            float pulseRing = 0.0;
+            if (u_pulse.w > 0.5 && u_pulse.z < 2.2) {
+              vec2 pp = (u_pulse.xy - 0.5) * vec2(aspect, 1.0) * 2.25;
+              vec2 dp = p - pp;
+              float dist = length(dp) + 0.0001;
+              float waveR = u_pulse.z * 1.65;
+              float dr = (dist - waveR) * 6.5;
+              float fade = 1.0 - u_pulse.z / 2.2;
+              float ring = exp(-(dr * dr)) * fade;
+              p -= (dp / dist) * ring * 0.16;
+              pulseRing = ring;
+            }
+
+            float t = u_time * 0.65;
+            float eps = 0.014;
+            vec3 c0 = liquidField(p, t);
+            vec3 cx = liquidField(p + vec2(eps, 0.0), t);
+            vec3 cy = liquidField(p + vec2(0.0, eps), t);
+
+            float h = c0.x;
+            vec3 N = normalize(vec3((h - cx.x) * 6.8, (h - cy.x) * 6.8, 0.24));
+            vec3 V = vec3(0.0, 0.0, 1.0);
+
+            vec3 L1 = normalize(vec3(0.55 + 0.25 * sin(t * 0.35), 0.62 + 0.20 * cos(t * 0.28), 0.72));
+            vec3 L2 = normalize(vec3(-0.68, -0.35 + 0.22 * sin(t * 0.4), 0.52));
+            vec3 H1 = normalize(L1 + V);
+            vec3 H2 = normalize(L2 + V);
+
+            float ndl1 = max(dot(N, L1), 0.0);
+            float ndl2 = max(dot(N, L2), 0.0);
+
+            float nh1 = max(dot(N, H1), 0.0);
+            float nh1_2 = nh1 * nh1;
+            float nh1_4 = nh1_2 * nh1_2;
+            float nh1_16 = nh1_4 * nh1_4 * nh1_4 * nh1_4;
+            float specKey = nh1_16 * nh1_4;
+
+            float nh2 = max(dot(N, H2), 0.0);
+            float nh2_4 = nh2 * nh2 * nh2 * nh2;
+            float specRim = nh2_4 * nh2_4 * nh2_4;
+
+            float ndv = clamp(dot(N, V), 0.0, 1.0);
+            float oneMinus = 1.0 - ndv;
+            float fresnel = oneMinus * oneMinus * oneMinus;
+
+            float filmPhase = clamp(0.5 + 0.5 * sin(h * 3.4 + ndv * 5.2 - t * 0.35), 0.0, 1.0);
+            vec3 filmColor = mix(u_filmA, u_filmB, filmPhase);
+            filmColor = mix(filmColor, u_rim, smoothstep(0.25, 0.85, fresnel));
+
+            float contourWave = abs(fract(h * 4.2 + 0.5) - 0.5) * 2.0;
+            float isoLine = smoothstep(0.925, 0.992, contourWave);
+            float isoMask = (0.48 + 0.68 * clamp(mHalo * 1.45 + wake * 0.9 + pulseRing * 1.5, 0.0, 1.0)) * u_contour;
+
+            float filamentSheen = clamp(c0.y * 0.58, 0.0, 1.0);
+
+            vec3 col;
+            if (u_light > 0.5) {
+              col = mix(u_base, u_deep, smoothstep(-0.75, 0.75, h) * 0.88);
+              col = mix(col, filmColor, clamp((fresnel * 0.48 + filamentSheen * 0.26) * u_sheen, 0.0, 0.9));
+              col = mix(col, u_spec, clamp((specKey * 0.70 + specRim * 0.38) * u_sheen, 0.0, 0.9));
+              col = mix(col, u_filmA, clamp(isoLine * isoMask * 0.46, 0.0, 0.72));
+              col = mix(col, u_pulseColor, pulseRing * 0.48);
+            } else {
+              col = mix(u_base, u_deep, smoothstep(-0.85, 0.85, h) * 0.98);
+              col += filmColor * (ndl1 * 0.26 + fresnel * 0.62 + filamentSheen * 0.28) * u_sheen;
+              col += u_rim * ndl2 * 0.30 * u_sheen;
+              col += u_spec * specKey * 0.92 * u_sheen;
+              col += mix(u_filmA, u_spec, 0.55) * specRim * 0.52 * u_sheen;
+              col += mix(u_filmA, u_filmB, 0.5) * isoLine * isoMask * 0.55;
+              col += filmColor * clamp(wake * 0.18, 0.0, 0.38);
+              col += u_pulseColor * pulseRing * 0.95;
+              col *= 0.82 + 0.24 * smoothstep(-0.6, 0.9, h);
+            }
+
+            float dither = (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
+            col += dither;
+
+            gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+          }
+        `;
+
+        function compile(type, src) {
+          const s = gl.createShader(type);
+          gl.shaderSource(s, src);
+          gl.compileShader(s);
+          if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+            gl.deleteShader(s);
+            return null;
+          }
+          return s;
+        }
+
+        const vs = compile(gl.VERTEX_SHADER, vsSrc);
+        const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+        if (!vs || !fs) return null;
+
+        const prog = gl.createProgram();
+        gl.attachShader(prog, vs);
+        gl.attachShader(prog, fs);
+        gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+
+        gl.useProgram(prog);
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+        const posLoc = gl.getAttribLocation(prog, 'a_pos');
+        gl.enableVertexAttribArray(posLoc);
+        gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+        const U = {
+          res: gl.getUniformLocation(prog, 'u_res'),
+          time: gl.getUniformLocation(prog, 'u_time'),
+          sheen: gl.getUniformLocation(prog, 'u_sheen'),
+          contour: gl.getUniformLocation(prog, 'u_contour'),
+          light: gl.getUniformLocation(prog, 'u_light'),
+          mouse: gl.getUniformLocation(prog, 'u_mouse'),
+          vel: gl.getUniformLocation(prog, 'u_vel'),
+          trails: gl.getUniformLocation(prog, 'u_trails'),
+          pulse: gl.getUniformLocation(prog, 'u_pulse'),
+          pulseColor: gl.getUniformLocation(prog, 'u_pulseColor'),
+          base: gl.getUniformLocation(prog, 'u_base'),
+          deep: gl.getUniformLocation(prog, 'u_deep'),
+          filmA: gl.getUniformLocation(prog, 'u_filmA'),
+          filmB: gl.getUniformLocation(prog, 'u_filmB'),
+          rim: gl.getUniformLocation(prog, 'u_rim'),
+          spec: gl.getUniformLocation(prog, 'u_spec')
+        };
+
+        const trailArr = new Float32Array(36);
+
+        return {
+          resize(w, h) { gl.viewport(0, 0, w, h); },
+          render(w, h) {
+            for (let i = 0; i < 12; i++) {
+              trailArr[i * 3] = state.trails[i].x;
+              trailArr[i * 3 + 1] = state.trails[i].y;
+              trailArr[i * 3 + 2] = state.trails[i].s;
+            }
+            const m = state.curMat;
+            gl.uniform2f(U.res, w, h);
+            gl.uniform1f(U.time, state.time);
+            gl.uniform1f(U.sheen, state.sheen);
+            gl.uniform1f(U.contour, state.contour);
+            gl.uniform1f(U.light, state.theme === 'light' ? 1.0 : 0.0);
+            gl.uniform2f(U.mouse, state.mx, state.my);
+            gl.uniform2f(U.vel, state.vx, state.vy);
+            gl.uniform3fv(U.trails, trailArr);
+            gl.uniform4f(U.pulse, state.pulse.x, state.pulse.y, state.pulse.age, state.pulse.active ? 1.0 : 0.0);
+            gl.uniform3fv(U.pulseColor, state.pulse.color);
+            gl.uniform3fv(U.base, m.base);
+            gl.uniform3fv(U.deep, m.deep);
+            gl.uniform3fv(U.filmA, m.filmA);
+            gl.uniform3fv(U.filmB, m.filmB);
+            gl.uniform3fv(U.rim, m.rim);
+            gl.uniform3fv(U.spec, m.spec);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+          }
+        };
+      }
+
+      function createFallback2D() {
+        const ctx = glCanvas.getContext('2d');
+        if (!ctx) return null;
+        return {
+          resize() {},
+          render(w, h) {
+            const m = state.curMat;
+            const c = (a, al) => `rgba(${Math.round(a[0]*255)},${Math.round(a[1]*255)},${Math.round(a[2]*255)},${Math.min(1, Math.max(0, al)).toFixed(3)})`;
+            ctx.fillStyle = c(m.base, 1);
+            ctx.fillRect(0, 0, w, h);
+            const t = state.time * 0.45;
+            const sheen = state.sheen;
+            const blobs = [
+              { x: 0.24 + Math.sin(t * 0.9) * 0.14, y: 0.28 + Math.cos(t * 0.7) * 0.12, r: 0.52, col: m.deep, a: 0.72 * sheen },
+              { x: 0.74 + Math.cos(t * 0.8) * 0.14, y: 0.62 + Math.sin(t * 0.65) * 0.14, r: 0.50, col: m.filmA, a: 0.34 * sheen },
+              { x: 0.52 + Math.sin(t * 0.6 + 1.5) * 0.18, y: 0.35 + Math.cos(t * 0.85) * 0.12, r: 0.44, col: m.filmB, a: 0.28 * sheen },
+              { x: state.mx, y: 1 - state.my, r: 0.36, col: m.spec, a: 0.22 * sheen }
+            ];
+            for (const b of blobs) {
+              const g = ctx.createRadialGradient(b.x * w, b.y * h, 0, b.x * w, b.y * h, b.r * Math.max(w, h));
+              g.addColorStop(0, c(b.col, b.a));
+              g.addColorStop(1, c(b.col, 0));
+              ctx.fillStyle = g;
+              ctx.fillRect(0, 0, w, h);
+            }
+            if (state.contour > 0.05) {
+              ctx.strokeStyle = c(m.filmA, 0.16 * state.contour);
+              ctx.lineWidth = 1;
+              for (let k = 0; k < 7; k++) {
+                ctx.beginPath();
+                for (let x = 0; x <= w; x += 24) {
+                  const y = h * (0.14 + k * 0.12) + Math.sin(x * 0.004 + t + k) * 34 + Math.cos(x * 0.009 - t * 0.7) * 16;
+                  if (x === 0) ctx.moveTo(x, y);
+                  else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+              }
+            }
+          }
+        };
+      }
+
+      let glEngine = createWebGLEngine();
+      if (!glEngine) {
+        glEngine = createFallback2D();
+        if (engineTag) engineTag.textContent = 'CANVAS 2D';
+      }
+
+      /* =====================================================================
+         3. Coupled Micro-Filament Flow Stream Particles
+         ===================================================================== */
+      const ptCtx = ptCanvas.getContext('2d');
+      const STREAM_COUNT = prefersReduced ? 36 : 115;
+      const streams = Array.from({ length: STREAM_COUNT }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        speed: 0.00045 + Math.random() * 0.00095,
+        life: Math.random(),
+        tone: Math.random()
+      }));
+
+      function renderParticles(w, h, dt) {
+        if (!ptCtx) return;
+        ptCtx.clearRect(0, 0, w, h);
+        if (!state.showStreams) return;
+
+        const t = state.time * 0.42;
+        const isLight = state.theme === 'light';
+        const mx = state.mx * w;
+        const my = (1.0 - state.my) * h;
+
+        ptCtx.lineCap = 'round';
+        for (let i = 0; i < streams.length; i++) {
+          const s = streams[i];
+          const prevX = s.x * w;
+          const prevY = s.y * h;
+
+          const angle =
+            Math.sin(s.x * 4.4 + t * 0.7) * Math.cos(s.y * 3.8 - t * 0.55) * 3.14159 +
+            Math.sin((s.x + s.y) * 2.6 + t * 0.4) * 1.4;
+
+          let dx = Math.cos(angle) * s.speed * (dt * 60) * state.speed;
+          let dy = Math.sin(angle) * s.speed * (dt * 60) * state.speed;
+
+          const rx = prevX - mx;
+          const ry = prevY - my;
+          const dist2 = rx * rx + ry * ry;
+          let boost = 0;
+          if (dist2 < 42000 && dist2 > 4) {
+            const d = Math.sqrt(dist2);
+            const force = 1.0 - d / 205;
+            boost = force;
+            dx += ((-ry / d) * 0.0022 + (rx / d) * 0.0014) * force;
+            dy += ((rx / d) * 0.0022 + (ry / d) * 0.0014) * force;
+          }
+
+          if (!state.paused) {
+            s.x += dx;
+            s.y += dy;
+            s.life += dt * 0.24;
+          }
+
+          if (s.x < -0.02 || s.x > 1.02 || s.y < -0.02 || s.y > 1.02 || s.life > 1.0) {
+            s.x = Math.random();
+            s.y = Math.random();
+            s.life = 0;
+            continue;
+          }
+
+          const nx = s.x * w;
+          const ny = s.y * h;
+          if (Math.hypot(nx - prevX, ny - prevY) > 90) continue;
+
+          const tailX = nx - (nx - prevX) * 7.5;
+          const tailY = ny - (ny - prevY) * 7.5;
+          const alpha = Math.sin(s.life * Math.PI) * (isLight ? 0.36 : 0.42 + boost * 0.42);
+
+          const grad = ptCtx.createLinearGradient(tailX, tailY, nx, ny);
+          const m = state.curMat;
+          const pick = s.tone > 0.55 ? m.filmB : m.filmA;
+          const rgb = `${Math.round(pick[0] * 255)}, ${Math.round(pick[1] * 255)}, ${Math.round(pick[2] * 255)}`;
+          grad.addColorStop(0, `rgba(${rgb}, 0)`);
+          grad.addColorStop(1, `rgba(${rgb}, ${alpha.toFixed(3)})`);
+
+          ptCtx.strokeStyle = grad;
+          ptCtx.lineWidth = (0.75 + boost * 0.85) * (w / Math.max(window.innerWidth, 1));
+          ptCtx.beginPath();
+          ptCtx.moveTo(tailX, tailY);
+          ptCtx.lineTo(nx, ny);
+          ptCtx.stroke();
+        }
+      }
+
+      /* =====================================================================
+         4. Live 60Hz Telemetry Oscilloscope
+         ===================================================================== */
+      const scopeCanvas = document.getElementById('scope-canvas');
+      const scopeCtx = scopeCanvas ? scopeCanvas.getContext('2d') : null;
+      const scopePeakEl = document.getElementById('scope-peak');
+      const scopeSamples = new Array(88).fill(0.18);
+      let scopePhase = 0;
+
+      function resizeScope() {
+        if (!scopeCanvas) return;
+        const rect = scopeCanvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        scopeCanvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        scopeCanvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      }
+
+      function renderScope(dt) {
+        if (!scopeCtx || !scopeCanvas) return;
+        const w = scopeCanvas.width;
+        const h = scopeCanvas.height;
+        scopePhase += dt * 4.5;
+        state.scopeEnergy = Math.max(0.22, state.scopeEnergy - dt * 0.52);
+
+        const targetVal =
+          0.22 +
+          state.scopeEnergy * 0.52 * (0.5 + 0.5 * Math.sin(scopePhase * 1.9)) +
+          0.08 * Math.sin(scopePhase * 4.3) +
+          0.04 * Math.cos(scopePhase * 7.1);
+
+        if (!state.paused) {
+          scopeSamples.shift();
+          scopeSamples.push(Math.max(0.08, Math.min(0.92, targetVal)));
+        }
+
+        scopeCtx.clearRect(0, 0, w, h);
+        scopeCtx.strokeStyle = 'rgba(148, 202, 255, 0.08)';
+        scopeCtx.lineWidth = 1;
+        scopeCtx.beginPath();
+        scopeCtx.moveTo(0, h * 0.5);
+        scopeCtx.lineTo(w, h * 0.5);
+        scopeCtx.stroke();
+
+        const gradFill = scopeCtx.createLinearGradient(0, 0, 0, h);
+        gradFill.addColorStop(0, 'rgba(92, 225, 230, 0.28)');
+        gradFill.addColorStop(1, 'rgba(92, 225, 230, 0.0)');
+
+        const gradStroke = scopeCtx.createLinearGradient(0, 0, w, 0);
+        gradStroke.addColorStop(0, 'rgba(76, 141, 255, 0.35)');
+        gradStroke.addColorStop(0.65, '#5CE1E6');
+        gradStroke.addColorStop(1, '#79F4BD');
+
+        scopeCtx.beginPath();
+        for (let i = 0; i < scopeSamples.length; i++) {
+          const x = (i / (scopeSamples.length - 1)) * w;
+          const y = h - scopeSamples[i] * (h * 0.68) - h * 0.14;
+          if (i === 0) scopeCtx.moveTo(x, y);
+          else scopeCtx.lineTo(x, y);
+        }
+        scopeCtx.strokeStyle = gradStroke;
+        scopeCtx.lineWidth = Math.max(1.5, w / 260);
+        scopeCtx.stroke();
+
+        scopeCtx.lineTo(w, h);
+        scopeCtx.lineTo(0, h);
+        scopeCtx.closePath();
+        scopeCtx.fillStyle = gradFill;
+        scopeCtx.fill();
+
+        const lastY = h - scopeSamples[scopeSamples.length - 1] * (h * 0.68) - h * 0.14;
+        scopeCtx.fillStyle = '#79F4BD';
+        scopeCtx.beginPath();
+        scopeCtx.arc(w - 3, lastY, Math.max(2.6, w / 160), 0, Math.PI * 2);
+        scopeCtx.fill();
+      }
+
+      let cw = 1, ch = 1;
+      function resizeAll() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        cw = Math.max(1, Math.floor(window.innerWidth * dpr));
+        ch = Math.max(1, Math.floor(window.innerHeight * dpr));
+        glCanvas.width = cw;
+        glCanvas.height = ch;
+        ptCanvas.width = cw;
+        ptCanvas.height = ch;
+        if (glEngine) glEngine.resize(cw, ch);
+        resizeScope();
+      }
+      resizeAll();
+      window.addEventListener('resize', resizeAll);
+
+      let lastTs = performance.now();
+      function frame(now) {
+        const dt = Math.min(0.05, (now - lastTs) / 1000);
+        lastTs = now;
+
+        lerpMaterial(dt);
+
+        const prevX = state.mx;
+        const prevY = state.my;
+        const k = Math.min(1, dt * 6.8);
+        state.mx += (state.tx - state.mx) * k;
+        state.my += (state.ty - state.my) * k;
+        state.vx = state.vx * 0.85 + (state.mx - prevX) * 0.58;
+        state.vy = state.vy * 0.85 + (state.my - prevY) * 0.58;
+
+        for (let i = 0; i < state.trails.length; i++) {
+          state.trails[i].s = Math.max(0, state.trails[i].s - dt * 0.82);
+        }
+
+        if (state.pulse.active) {
+          state.pulse.age += dt * 1.18;
+          if (state.pulse.age > 2.3) state.pulse.active = false;
+        }
+
+        if (!state.paused && !document.hidden) {
+          state.time += dt * state.speed;
+        }
+
+        if (!document.hidden) {
+          if (glEngine) glEngine.render(cw, ch);
+          renderParticles(cw, ch, dt);
+          renderScope(dt);
+        }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+
+      /* =====================================================================
+         5. Live Telemetry Protocol Simulator
+         ===================================================================== */
+      const PROTOS = {
+        claude: {
+          path: 'POST /v1/messages',
+          model: 'claude-sonnet-4-6',
+          nodeIdx: 0,
+          node: 'us-east-01',
+          color: '#F59E0B',
+          ttft: '284 ms',
+          tps: '94.8 tok/s',
+          peak: 'PEAK 118.2 TOK/S',
+          cache: '91.4%',
+          cacheTok: '14,280',
+          stream: '"Refactored async router pool with zero-copy stream handoff."'
+        },
+        openai: {
+          path: 'POST /v1/responses',
+          model: 'gpt-5.4-codex',
+          nodeIdx: 1,
+          node: 'eu-west-02',
+          color: '#34D399',
+          ttft: '218 ms',
+          tps: '128.2 tok/s',
+          peak: 'PEAK 141.6 TOK/S',
+          cache: '86.7%',
+          cacheTok: '12,410',
+          stream: '"Verified patch across 14 unit suites; 0 regressions detected."'
+        },
+        gemini: {
+          path: 'POST /v1beta/models/gemini-2.5-pro:stream',
+          model: 'gemini-2.5-pro',
+          nodeIdx: 2,
+          node: 'ap-tok-03',
+          color: '#60A5FA',
+          ttft: '312 ms',
+          tps: '108.5 tok/s',
+          peak: 'PEAK 129.0 TOK/S',
+          cache: '89.0%',
+          cacheTok: '21,120',
+          stream: '"Synthesized multi-modal architecture plan in 1.2s."'
+        }
+      };
+
+      const FIBER_PATHS = [
+        'M 284 38 C 326 38, 326 14, 370 14',
+        'M 284 38 C 326 38, 326 38, 370 38',
+        'M 284 38 C 326 38, 326 62, 370 62'
+      ];
+
+      let activeProto = 'claude';
+      let timers = [];
+      const frameStream = document.getElementById('frame-stream');
+      const fiberIn = document.getElementById('fiber-in');
+      const fiberOut = document.getElementById('fiber-out');
+      const stickyLabel = document.getElementById('core-sticky-label');
+      const hudTtft = document.getElementById('hud-ttft');
+      const hudTps = document.getElementById('hud-tps');
+      const hudCache = document.getElementById('hud-cache');
+
+      function setUpstreamHighlight(idx) {
+        fiberOut.setAttribute('d', FIBER_PATHS[idx]);
+        stickyLabel.textContent = `STICKY #0${idx + 1}`;
+        for (let i = 0; i < 3; i++) {
+          const g = document.getElementById('up-' + i);
+          const rect = g.querySelector('rect');
+          const txt = g.querySelector('text');
+          if (i === idx) {
+            rect.setAttribute('fill', 'rgba(14, 42, 58, 0.88)');
+            rect.setAttribute('stroke', '#79F4BD');
+            rect.setAttribute('stroke-width', '1.2');
+            txt.setAttribute('fill', '#F4F8FF');
+          } else {
+            rect.setAttribute('fill', 'rgba(9, 20, 42, 0.72)');
+            rect.setAttribute('stroke', 'rgba(186, 224, 255, 0.16)');
+            rect.setAttribute('stroke-width', '1');
+            txt.setAttribute('fill', '#8EA7C9');
+          }
+        }
+      }
+
+      function appendFrameRow(parts) {
+        const row = document.createElement('div');
+        row.className = 'frame-row';
+        for (const p of parts) {
+          const span = document.createElement('span');
+          span.className = p.cls;
+          if (p.text !== undefined) span.textContent = p.text;
+          row.appendChild(span);
+        }
+        frameStream.appendChild(row);
+        return row;
+      }
+
+      function dispatchTelemetryPulse(withWave) {
+        timers.forEach(clearTimeout);
+        timers = [];
+        const cfg = PROTOS[activeProto];
+        setUpstreamHighlight(cfg.nodeIdx);
+        state.scopeEnergy = 1.0;
+
+        if (withWave) {
+          emitFromElement(document.getElementById('telemetry-core'), cfg.color);
+          fiberIn.classList.add('boost');
+          fiberOut.classList.add('boost');
+          timers.push(setTimeout(() => {
+            fiberIn.classList.remove('boost');
+            fiberOut.classList.remove('boost');
+          }, 1500));
+        }
+
+        frameStream.textContent = '';
+        appendFrameRow([
+          { cls: 'f-tag req', text: 'REQ' },
+          { cls: 'f-hi', text: cfg.path }
+        ]);
+
+        timers.push(setTimeout(() => {
+          appendFrameRow([
+            { cls: 'f-tag route', text: 'STICKY' },
+            { cls: 'f-dim', text: cfg.model + ' \u2192' },
+            { cls: 'f-num', text: cfg.node }
+          ]);
+        }, 240));
+
+        timers.push(setTimeout(() => {
+          appendFrameRow([
+            { cls: 'f-tag ok', text: '200 OK' },
+            { cls: 'f-dim', text: 'SSE stream \u00b7 cache_read=' },
+            { cls: 'f-num', text: cfg.cacheTok + ' tok' }
+          ]);
+          hudTtft.textContent = cfg.ttft;
+          hudTps.textContent = cfg.tps;
+          hudCache.textContent = cfg.cache;
+          if (scopePeakEl) scopePeakEl.textContent = cfg.peak;
+        }, 580));
+
+        timers.push(setTimeout(() => {
+          const row = appendFrameRow([
+            { cls: 'f-hi', text: '' },
+            { cls: 'cursor-bar' }
+          ]);
+          const span = row.querySelector('.f-hi');
+          let i = 0;
+          const step = () => {
+            i += 3;
+            span.textContent = cfg.stream.slice(0, i);
+            if (i < cfg.stream.length) timers.push(setTimeout(step, 24));
+          };
+          step();
+        }, 900));
+      }
+
+      document.getElementById('hero-pulse-btn').addEventListener('click', () => dispatchTelemetryPulse(true));
+      document.getElementById('replay-pulse-btn').addEventListener('click', () => dispatchTelemetryPulse(true));
+
+      document.querySelectorAll('.proto-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.proto-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          activeProto = btn.dataset.proto;
+          dispatchTelemetryPulse(true);
+        });
+      });
+
+      document.querySelectorAll('.provider-cell').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const proto = btn.dataset.provider || 'claude';
+          const color = btn.dataset.color || '#5CE1E6';
+          activeProto = proto;
+          document.querySelectorAll('.proto-btn').forEach((b) => b.classList.toggle('active', b.dataset.proto === proto));
+          emitFromElement(btn, color);
+          dispatchTelemetryPulse(false);
+        });
+      });
+
+      dispatchTelemetryPulse(false);
+
+      /* =====================================================================
+         6. Dynamic SDK Snippets (Auto-matches Current Domain or api_base_url)
+         ===================================================================== */
+      let curSdk = 'claude';
+      const sdkCodeEl = document.getElementById('sdk-code');
+      const copyCodeBtn = document.getElementById('copy-code-btn');
+
+      function resolveGatewayBaseUrl() {
+        const configured = sanitizeHttpUrl(siteState.apiBaseUrl);
+        if (configured) return configured.replace(/\/+$/, '');
+        if (APP_ORIGIN) return APP_ORIGIN;
+        if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+          return window.location.origin;
+        }
+        return 'https://api.example.com';
+      }
+
+      function buildSdkSnippet(sdk) {
+        const base = resolveGatewayBaseUrl();
+        if (sdk === 'codex') {
+          return `export OPENAI_BASE_URL="${base}/v1"\nexport OPENAI_API_KEY="sk-your-api-key"\ncodex --model gpt-5.4-codex "Run integration checks"`;
+        }
+        if (sdk === 'curl') {
+          return `curl -N ${base}/v1/messages \\\n  -H "x-api-key: sk-your-api-key" \\\n  -d '{"model":"claude-sonnet-4-6","stream":true}'`;
+        }
+        return `export ANTHROPIC_BASE_URL="${base}"\nexport ANTHROPIC_API_KEY="sk-your-api-key"\nclaude "Refactor gateway scheduler with sticky pool"`;
+      }
+
+      function renderSdkSnippet() {
+        sdkCodeEl.textContent = buildSdkSnippet(curSdk);
+      }
+
+      renderSdkSnippet();
+
+      document.querySelectorAll('.sdk-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.sdk-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          curSdk = btn.dataset.sdk;
+          renderSdkSnippet();
+        });
+      });
+
+      copyCodeBtn.addEventListener('click', () => {
+        const code = buildSdkSnippet(curSdk);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).catch(() => {});
+        }
+        copyCodeBtn.textContent = currentLang === 'zh' ? '已复制 ✓' : 'Copied ✓';
+        setTimeout(() => {
+          copyCodeBtn.textContent = currentLang === 'zh' ? '复制' : 'Copy';
+        }, 1400);
+      });
+
+      setInterval(() => {
+        if (state.paused || prefersReduced || document.hidden) return;
+        document.querySelectorAll('#node-matrix .node-row').forEach((row) => {
+          const fill = row.querySelector('.bar-fill');
+          const ms = row.querySelector('.node-ms');
+          fill.style.width = (26 + Math.floor(Math.random() * 58)) + '%';
+          ms.textContent = (104 + Math.floor(Math.random() * 88)) + 'ms';
+        });
+      }, 3400);
+
+      /* =====================================================================
+         7. Bilingual i18n + Public Settings & Auth DOM Synchronization
+         ===================================================================== */
+      const I18N = {
+        zh: {
+          'nav.status': '网关在线',
+          'nav.providers': '模型生态',
+          'nav.features': '核心能力',
+          'nav.compare': '方案对比',
+          'nav.plaza': '模型广场',
+          'nav.docs': '接入文档',
+          'nav.login': '登录',
+          'nav.dashboard': '控制台',
+          'hero.eyebrow': '订阅配额汇聚 · 多模型统一路由',
+          'hero.titleLine1': '将分散的 AI 订阅',
+          'hero.titleLine2': '凝练为液态 API 洪流',
+          'hero.desc': '一个密钥，无缝调度 Claude、GPT、Gemini 与 Antigravity 多账号上游池。原生粘性会话保持、毫秒级故障切换、Token 级实时缓存与配额计费。',
+          'hero.ctaPrimary': '立即开始接入',
+          'hero.ctaDashboard': '进入控制台',
+          'hero.ctaSecondary': '发射模拟路由脉冲',
+          'tags.sub': '订阅转标准 API',
+          'tags.sticky': '粘性会话保持',
+          'tags.billing': '实时缓存率与计费',
+          'console.speed': '输出速度',
+          'console.cache': '缓存率',
+          'console.replay': '重放调度',
+          'providers.kicker': '01 // MULTI-PROVIDER ECOSYSTEM',
+          'providers.title': '一个统一入口，驾驭全球前沿模型',
+          'providers.sub': '点击任意模型厂商，向背景流场注入专属能谱脉冲并预览对应路由协议',
+          'providers.more': '更多兼容',
+          'bento.kicker': '02 // ENGINEERED FOR FLOW',
+          'bento.title': '为高强度 AI 编程与生产负载而设计',
+          'bento.sub': '不仅视觉丝滑，更在协议保真、账号池容错与成本可观测性上做到极致',
+          'bento.c1Title': '一键接入主流 AI 工具与原生 SDK',
+          'bento.c1Desc': '只需替换 Base URL 与统一 API Key，即可零改造接入 Claude Code、Codex CLI、Gemini CLI 及任意 OpenAI/Anthropic 客户端。',
+          'bento.copy': '复制',
+          'bento.c2Title': '多账号池智能负载均衡',
+          'bento.c2Desc': '自动感知上游限流、并发槽位与冷却窗口，毫秒级无感故障切换，告别单号风控与中断。',
+          'bento.c3Title': '会话粘性锁定 · 最大化 Prompt 缓存命中',
+          'bento.c3Desc': '长上下文编程会话自动绑定至同一上游节点，大幅提升 Prompt Cache 读取命中率，显著降低推理延迟与成本。',
+          'bento.mCache': '平均缓存率',
+          'bento.mSticky': '会话粘性命中',
+          'bento.mSwitch': '故障切换耗时',
+          'bento.c4Title': 'Token 级透明账单与多维配额管控',
+          'bento.c4Desc': '支持 5 小时窗口、日/周/月配额与独立 API Key 预算上限，每次请求的输入、输出与缓存读写清晰可核验。',
+          'bento.q5h': '5 小时滑动配额',
+          'bento.qMonth': '本月团队预算',
+          'compare.kicker': '03 // WHY CHOOSE US',
+          'compare.title': '告别订阅孤岛，释放全部额度价值',
+          'compare.sub': '从分散的个人月付账号，升级为高可用、可观测的统一网关基础设施',
+          'compare.colDim': '维度',
+          'compare.colOfficial': '传统独立订阅',
+          'compare.colBrandSuffix': '液态网关',
+          'compare.r1': '计费方式',
+          'compare.r1b': '固定月费，用不完也浪费',
+          'compare.r1g': '按量实时计费，配额共享',
+          'compare.r2': '多模型体验',
+          'compare.r2b': '单一厂商，频繁切换账号',
+          'compare.r2g': '一枚 Key 自由调度 Claude / GPT / Gemini',
+          'compare.r3': '高并发稳定性',
+          'compare.r3b': '单账号极易触发 429 限速',
+          'compare.r3g': '多账号池自动轮转与无缝 Failover',
+          'compare.r4': '团队与风控治理',
+          'compare.r4b': '账单黑盒，无法按成员限额',
+          'compare.r4g': '分 Key 预算、缓存率追踪与完整审计',
+          'cta.title': '准备好让你的 AI 工作流丝滑流动了吗？',
+          'cta.desc': '立即登录控制台创建你的第一枚统一 API Key，体验原生协议保真与实时流体调度。',
+          'cta.btnPrimary': '登录 / 注册体验',
+          'cta.btnDashboard': '进入控制台',
+          'cta.btnSecondary': '查看接入文档',
+          'footer.rights': '保留所有权利。',
+          'footer.docs': '接入文档',
+          'footer.plaza': '模型广场',
+          'lab.title': '光学流体实验室',
+          'lab.obsidian': '液态黑曜石',
+          'lab.chrome': '量子水银',
+          'lab.prism': '极光棱镜',
+          'lab.speed': '流动速度',
+          'lab.spec': '光学光泽',
+          'lab.filaments': '流体等势线',
+          'lab.pause': '暂停流体',
+          'lab.particles': '微流光丝: 开',
+          'lab.fab': '光学流体调参'
+        },
+        en: {
+          'nav.status': 'Operational',
+          'nav.providers': 'Models',
+          'nav.features': 'Architecture',
+          'nav.compare': 'Compare',
+          'nav.plaza': 'Model Plaza',
+          'nav.docs': 'Docs',
+          'nav.login': 'Sign In',
+          'nav.dashboard': 'Dashboard',
+          'hero.eyebrow': 'Subscription Pooling · Unified AI Routing',
+          'hero.titleLine1': 'Unify AI Subscriptions',
+          'hero.titleLine2': 'Into One Fluid API',
+          'hero.desc': 'One API key to orchestrate Claude, GPT, Gemini, and Antigravity across upstream account pools—with sticky sessions, sub-50ms failover, and real-time token & cache telemetry.',
+          'hero.ctaPrimary': 'Get Started',
+          'hero.ctaDashboard': 'Go to Dashboard',
+          'hero.ctaSecondary': 'Emit Routing Pulse',
+          'tags.sub': 'Subscription to API',
+          'tags.sticky': 'Sticky Sessions',
+          'tags.billing': 'Cache & Usage Billing',
+          'console.speed': 'Speed',
+          'console.cache': 'Cache Rate',
+          'console.replay': 'Replay Pulse',
+          'providers.kicker': '01 // MULTI-PROVIDER ECOSYSTEM',
+          'providers.title': 'One Gateway, Frontier Models Worldwide',
+          'providers.sub': 'Click any provider card to emit a spectral wave into the fluid canvas and inspect its live protocol route',
+          'providers.more': 'More Providers',
+          'bento.kicker': '02 // ENGINEERED FOR FLOW',
+          'bento.title': 'Built for High-Intensity Coding & Production Loads',
+          'bento.sub': 'Fluid motion outside, protocol fidelity, account resilience, and cost transparency underneath',
+          'bento.c1Title': 'Drop-in Compatibility for AI CLIs & SDKs',
+          'bento.c1Desc': 'Swap only your Base URL and unified API key to power Claude Code, Codex CLI, Gemini CLI, and any native SDK.',
+          'bento.copy': 'Copy',
+          'bento.c2Title': 'Smart Multi-Account Pool Balancing',
+          'bento.c2Desc': 'Automatically monitors upstream rate limits, concurrency slots, and cooldown windows with seamless failover.',
+          'bento.c3Title': 'Sticky Sessions · Maximize Prompt Cache Hits',
+          'bento.c3Desc': 'Long-context coding sessions stay anchored to the same upstream node, preserving prompt cache warmth and cutting latency.',
+          'bento.mCache': 'Avg Cache Rate',
+          'bento.mSticky': 'Sticky Affinity',
+          'bento.mSwitch': 'Failover Latency',
+          'bento.c4Title': 'Token-Level Transparency & Multi-Window Quotas',
+          'bento.c4Desc': 'Enforce 5-hour rolling limits, daily/monthly budgets, and per-key caps with verifiable input, output, and cache metrics.',
+          'bento.q5h': '5-Hour Rolling Quota',
+          'bento.qMonth': 'Monthly Team Budget',
+          'compare.kicker': '03 // WHY CHOOSE US',
+          'compare.title': 'Eliminate Subscription Silos',
+          'compare.sub': 'Upgrade from fragmented personal accounts to observable, high-availability gateway infrastructure',
+          'compare.colDim': 'Dimension',
+          'compare.colOfficial': 'Separate Subscriptions',
+          'compare.colBrandSuffix': 'Fluid Gateway',
+          'compare.r1': 'Billing Model',
+          'compare.r1b': 'Fixed monthly fee, unused quota expires',
+          'compare.r1g': 'Pay-as-you-go with pooled quotas',
+          'compare.r2': 'Model Switching',
+          'compare.r2b': 'Single vendor lock-in & fragmented keys',
+          'compare.r2g': 'One key across Claude, GPT & Gemini',
+          'compare.r3': 'Concurrency Stability',
+          'compare.r3b': 'Single account hits 429 rate limits fast',
+          'compare.r3g': 'Pooled rotation with instant failover',
+          'compare.r4': 'Team Governance',
+          'compare.r4b': 'Opaque spend, no per-member limits',
+          'compare.r4g': 'Per-key budgets, cache rate & full audit',
+          'cta.title': 'Ready to put your AI workflow in motion?',
+          'cta.desc': 'Sign in to issue your first unified API key and experience native protocol fidelity with fluid routing.',
+          'cta.btnPrimary': 'Sign In / Launch',
+          'cta.btnDashboard': 'Go to Dashboard',
+          'cta.btnSecondary': 'Read Docs',
+          'footer.rights': 'All rights reserved.',
+          'footer.docs': 'Docs',
+          'footer.plaza': 'Model Plaza',
+          'lab.title': 'Optics Lab',
+          'lab.obsidian': 'Obsidian',
+          'lab.chrome': 'Chrome',
+          'lab.prism': 'Prism',
+          'lab.speed': 'Flow Speed',
+          'lab.spec': 'Optical Sheen',
+          'lab.filaments': 'Contour Lines',
+          'lab.pause': 'Pause',
+          'lab.particles': 'Streams: ON',
+          'lab.fab': 'Optics Lab'
+        }
+      };
+
+      const brandNameEl = document.getElementById('brand-name');
+      const brandLogoImg = document.getElementById('brand-logo-img');
+      const brandLogoFallback = document.getElementById('brand-logo-fallback');
+      const footerBrandNameEl = document.getElementById('footer-brand-name');
+      const compareBrandColEl = document.getElementById('compare-brand-col');
+      const coreBrandLabelEl = document.getElementById('core-brand-label');
+      const heroEyebrowEl = document.getElementById('hero-eyebrow-text');
+      const navAuthBtn = document.getElementById('nav-auth-btn');
+      const navAuthLabel = document.getElementById('nav-auth-label');
+      const heroAuthBtn = document.getElementById('hero-auth-btn');
+      const heroAuthLabel = document.getElementById('hero-auth-label');
+      const ctaAuthBtn = document.getElementById('cta-auth-btn');
+      const ctaAuthLabel = document.getElementById('cta-auth-label');
+      const navPlazaLink = document.getElementById('nav-plaza-link');
+      const footerPlazaLink = document.getElementById('footer-plaza-link');
+      const navDocLink = document.getElementById('nav-doc-link');
+      const footerDocLink = document.getElementById('footer-doc-link');
+      const ctaDocBtn = document.getElementById('cta-doc-btn');
+
+      brandLogoImg.addEventListener('error', () => {
+        brandLogoImg.hidden = true;
+        brandLogoFallback.style.display = 'block';
+      });
+
+      function applyBrandingAndRoutes() {
+        const dict = I18N[currentLang];
+        const name = siteState.siteName || 'Sub2API';
+        document.title = `${name} — AI API Gateway`;
+        brandNameEl.textContent = name;
+        footerBrandNameEl.textContent = name;
+        compareBrandColEl.textContent = `${name} ${dict['compare.colBrandSuffix']}`;
+
+        // 路由拓扑中心节点：短 ASCII 名称时自动替换为站点名
+        if (/^[A-Za-z0-9._-]{2,10}$/.test(name)) {
+          coreBrandLabelEl.textContent = name.toUpperCase();
+        } else {
+          coreBrandLabelEl.textContent = 'GATEWAY';
+        }
+
+        // Logo 动态同步
+        if (siteState.siteLogo) {
+          brandLogoImg.src = siteState.siteLogo;
+          brandLogoImg.alt = name;
+          brandLogoImg.hidden = false;
+          brandLogoFallback.style.display = 'none';
+        } else {
+          brandLogoImg.hidden = true;
+          brandLogoFallback.style.display = 'block';
+        }
+
+        // 方案 A：仅当后台设置了 site_subtitle 时替换 Hero 胶囊标语，否则展示默认双语文案
+        if (siteState.siteSubtitle) {
+          heroEyebrowEl.textContent = siteState.siteSubtitle;
+        } else {
+          heroEyebrowEl.textContent = dict['hero.eyebrow'];
+        }
+
+        // 登录态与顶层跳转链接
+        const targetHref = buildAppRoute(
+          authState.isAuthenticated
+            ? (authState.isAdmin ? '/admin/dashboard' : '/dashboard')
+            : '/login'
+        );
+        navAuthBtn.href = targetHref;
+        heroAuthBtn.href = targetHref;
+        ctaAuthBtn.href = targetHref;
+
+        navAuthLabel.textContent = authState.isAuthenticated ? dict['nav.dashboard'] : dict['nav.login'];
+        heroAuthLabel.textContent = authState.isAuthenticated ? dict['hero.ctaDashboard'] : dict['hero.ctaPrimary'];
+        ctaAuthLabel.textContent = authState.isAuthenticated ? dict['cta.btnDashboard'] : dict['cta.btnPrimary'];
+
+        // 模型广场入口（严格匹配 HomeView opt-in 规则）
+        const showPlaza = siteState.modelPlazaEnabled && (authState.isAuthenticated || !siteState.modelPlazaRequireAuth);
+        const plazaHref = buildAppRoute('/model-plaza');
+        navPlazaLink.href = plazaHref;
+        footerPlazaLink.href = plazaHref;
+        navPlazaLink.hidden = !showPlaza;
+        footerPlazaLink.hidden = !showPlaza;
+
+        // 文档外链
+        if (siteState.docUrl) {
+          navDocLink.href = siteState.docUrl;
+          navDocLink.target = '_blank';
+          navDocLink.rel = 'noopener noreferrer';
+          navDocLink.hidden = false;
+
+          footerDocLink.href = siteState.docUrl;
+          footerDocLink.target = '_blank';
+          footerDocLink.rel = 'noopener noreferrer';
+          footerDocLink.hidden = false;
+
+          ctaDocBtn.href = siteState.docUrl;
+          ctaDocBtn.target = '_blank';
+          ctaDocBtn.rel = 'noopener noreferrer';
+        } else {
+          navDocLink.hidden = true;
+          footerDocLink.hidden = true;
+          ctaDocBtn.href = '#architecture';
+          ctaDocBtn.removeAttribute('target');
+          ctaDocBtn.removeAttribute('rel');
+        }
+
+        renderSdkSnippet();
+      }
+
+      function applyPublicSettings(raw) {
+        if (!raw || typeof raw !== 'object') return;
+        const name = typeof raw.site_name === 'string' ? raw.site_name.trim() : '';
+        const subtitle = typeof raw.site_subtitle === 'string' ? raw.site_subtitle.trim() : '';
+        const logo = sanitizeImageUrl(raw.site_logo || '');
+        const doc = sanitizeHttpUrl(raw.doc_url || '');
+        const apiBase = sanitizeHttpUrl(raw.api_base_url || '');
+
+        if (name) siteState.siteName = name;
+        siteState.siteSubtitle = subtitle;
+        siteState.siteLogo = logo;
+        siteState.docUrl = doc;
+        siteState.apiBaseUrl = apiBase;
+        siteState.modelPlazaEnabled = raw.model_plaza_enabled === true;
+        siteState.modelPlazaRequireAuth = raw.model_plaza_require_auth === true;
+
+        applyBrandingAndRoutes();
+      }
+
+      function loadPublicSettings() {
+        // 1) 同源 iframe 优先直接读取父窗口预注入的 window.__APP_CONFIG__（0 延迟无闪烁）
+        if (!IS_CROSS_ORIGIN) {
+          try {
+            if (window.parent && window.parent !== window && window.parent.__APP_CONFIG__) {
+              applyPublicSettings(window.parent.__APP_CONFIG__);
+            }
+          } catch (_) {}
+        }
+
+        // 2) 同源请求最新公开配置作为兜底（直接访问 /landing/ 或父窗口尚未注入时生效）
+        if (!IS_CROSS_ORIGIN && (window.location.protocol === 'http:' || window.location.protocol === 'https:')) {
+          fetch(buildAppRoute('/api/v1/settings/public'), { credentials: 'same-origin' })
+            .then((res) => (res.ok ? res.json() : null))
+            .then((payload) => {
+              if (!payload) return;
+              const data = (payload.code === 0 && payload.data) ? payload.data : payload;
+              applyPublicSettings(data);
+            })
+            .catch(() => {});
+        }
+      }
+
+      /* =====================================================================
+         8. Theme Toggle, Language Switcher & Optional Optics Lab
+         ===================================================================== */
+      const themeBtn = document.getElementById('theme-btn');
+      const svgSun = document.getElementById('svg-sun');
+      const svgMoon = document.getElementById('svg-moon');
+
+      function syncThemeUI(nextTheme, persist) {
+        state.theme = nextTheme;
+        document.documentElement.setAttribute('data-theme', nextTheme);
+        svgSun.style.display = nextTheme === 'dark' ? 'block' : 'none';
+        svgMoon.style.display = nextTheme === 'light' ? 'block' : 'none';
+
+        if (persist) {
+          try {
+            localStorage.setItem(THEME_KEY, nextTheme);
+          } catch (_) {}
+          // 同源 iframe 时同步父窗口主题类，保持整站无缝一致
+          if (!IS_CROSS_ORIGIN) {
+            try {
+              if (window.parent && window.parent !== window && window.parent.document) {
+                window.parent.document.documentElement.classList.toggle('dark', nextTheme === 'dark');
+              }
+            } catch (_) {}
+          }
+        }
+      }
+
+      syncThemeUI(state.theme, false);
+
+      themeBtn.addEventListener('click', () => {
+        const next = state.theme === 'dark' ? 'light' : 'dark';
+        syncThemeUI(next, true);
+        emitFromElement(themeBtn, next === 'dark' ? '#5CE1E6' : '#0284C7');
+      });
+
+      // 当用户未显式保存 theme 时，自动跟随操作系统深浅切换
+      if (window.matchMedia) {
+        const darkMq = window.matchMedia('(prefers-color-scheme: dark)');
+        const onSchemeChange = (e) => {
+          try {
+            if (!localStorage.getItem(THEME_KEY)) {
+              syncThemeUI(e.matches ? 'dark' : 'light', false);
+            }
+          } catch (_) {}
+        };
+        if (darkMq.addEventListener) darkMq.addEventListener('change', onSchemeChange);
+      }
+
+      // 跨标签页同步 theme / locale / auth 状态
+      window.addEventListener('storage', (e) => {
+        if (e.key === THEME_KEY && (e.newValue === 'dark' || e.newValue === 'light')) {
+          syncThemeUI(e.newValue, false);
+        } else if (e.key === LOCALE_KEY && (e.newValue === 'zh' || e.newValue === 'en')) {
+          applyLanguage(e.newValue, false);
+        } else if (e.key === 'auth_token' || e.key === 'auth_user' || e.key === 'token_expires_at') {
+          authState = detectAuthState();
+          applyBrandingAndRoutes();
+        }
+      });
+
+      // Optics Lab (?studio=1)
+      const labDock = document.getElementById('lab-dock');
+      const labPanel = document.getElementById('lab-panel');
+      const btnPause = document.getElementById('btn-pause');
+      const btnParticles = document.getElementById('btn-particles');
+
+      function syncLabButtonLabels() {
+        if (currentLang === 'zh') {
+          btnPause.textContent = state.paused ? '恢复流体' : '暂停流体';
+          btnParticles.textContent = state.showStreams ? '微流光丝: 开' : '微流光丝: 关';
+        } else {
+          btnPause.textContent = state.paused ? 'Resume' : 'Pause';
+          btnParticles.textContent = state.showStreams ? 'Streams: ON' : 'Streams: OFF';
+        }
+      }
+
+      if (isStudioQueryEnabled()) {
+        labDock.hidden = false;
+      }
+
+      document.getElementById('lab-fab').addEventListener('click', () => {
+        labPanel.classList.toggle('collapsed');
+      });
+
+      document.querySelectorAll('.mat-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.mat === state.material);
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.mat-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.material = btn.dataset.mat;
+          const pulseColors = { obsidian: '#5CE1E6', chrome: '#FFFFFF', prism: '#EC4899' };
+          emitFluidPulse(0.5, 0.5, pulseColors[state.material] || '#5CE1E6');
+        });
+      });
+
+      const inSpeed = document.getElementById('in-speed');
+      const outSpeed = document.getElementById('out-speed');
+      inSpeed.value = String(state.speed);
+      outSpeed.textContent = state.speed.toFixed(1) + 'x';
+      inSpeed.addEventListener('input', () => {
+        state.speed = parseFloat(inSpeed.value);
+        outSpeed.textContent = state.speed.toFixed(1) + 'x';
+      });
+
+      const inSpec = document.getElementById('in-spec');
+      const outSpec = document.getElementById('out-spec');
+      inSpec.value = String(state.sheen);
+      outSpec.textContent = state.sheen.toFixed(1) + 'x';
+      inSpec.addEventListener('input', () => {
+        state.sheen = parseFloat(inSpec.value);
+        outSpec.textContent = state.sheen.toFixed(1) + 'x';
+      });
+
+      const inContour = document.getElementById('in-contour');
+      const outContour = document.getElementById('out-contour');
+      inContour.value = String(state.contour);
+      outContour.textContent = state.contour.toFixed(2);
+      inContour.addEventListener('input', () => {
+        state.contour = parseFloat(inContour.value);
+        outContour.textContent = state.contour.toFixed(2);
+      });
+
+      btnPause.addEventListener('click', () => {
+        state.paused = !state.paused;
+        syncLabButtonLabels();
+      });
+
+      btnParticles.addEventListener('click', () => {
+        state.showStreams = !state.showStreams;
+        syncLabButtonLabels();
+      });
+
+      // Language Switcher
+      const langBtn = document.getElementById('lang-btn');
+
+      function applyLanguage(lang, persist) {
+        currentLang = (lang === 'en') ? 'en' : 'zh';
+        document.documentElement.setAttribute('lang', currentLang === 'zh' ? 'zh-CN' : 'en');
+        langBtn.textContent = currentLang === 'zh' ? 'EN' : '中文';
+
+        const dict = I18N[currentLang];
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const key = el.getAttribute('data-i18n');
+          if (dict[key]) el.textContent = dict[key];
+        });
+
+        applyBrandingAndRoutes();
+        syncLabButtonLabels();
+
+        if (persist) {
+          try {
+            localStorage.setItem(LOCALE_KEY, currentLang);
+          } catch (_) {}
+        }
+      }
+
+      langBtn.addEventListener('click', () => {
+        applyLanguage(currentLang === 'zh' ? 'en' : 'zh', true);
+      });
+
+      applyLanguage(currentLang, false);
+      loadPublicSettings();
+    })();
+  </script>
+</body>
+</html>
