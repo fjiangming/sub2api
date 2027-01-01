@@ -3336,7 +3336,7 @@
           } catch (_) {}
         }
 
-        // 2) 同源请求最新公开配置作为兜底（直接访问 /landing/ 或父窗口尚未注入时生效）
+        // 2) 同源请求最新公开配置作为兜底（直接访问 /landing.html 或父窗口尚未注入时生效）
         if (!IS_CROSS_ORIGIN && (window.location.protocol === 'http:' || window.location.protocol === 'https:')) {
           fetch(buildAppRoute('/api/v1/settings/public'), { credentials: 'same-origin' })
             .then((res) => (res.ok ? res.json() : null))
